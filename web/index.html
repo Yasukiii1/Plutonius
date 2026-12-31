@@ -1134,6 +1134,23 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
 html[data-theme="dark"] .weekly-chart:before{background-image:repeating-linear-gradient(to bottom,#37443a 0 1px,transparent 1px calc(33.333%))}
 html[data-theme="dark"] .weekly-y-axis,html[data-theme="dark"] .bar-label{color:#a7b5aa}
 html[data-theme="dark"] .bar-value.zero{background:#303a32}
+.weekly-chart:before{z-index:2;inset:0 0 20px;background:linear-gradient(to bottom,#d6e0d9 0 1px,transparent 1px 33%,#d6e0d9 33% calc(33% + 1px),transparent calc(33% + 1px) 66%,#d6e0d9 66% calc(66% + 1px),transparent calc(66% + 1px) calc(100% - 1px),#d6e0d9 calc(100% - 1px) 100%)}
+.bar-column{position:relative;z-index:1}
+.bar-label{position:relative;z-index:3}
+.bar-value{z-index:1}
+html[data-theme="dark"] .weekly-chart:before{background:linear-gradient(to bottom,#58655a 0 1px,transparent 1px 33%,#58655a 33% calc(33% + 1px),transparent calc(33% + 1px) 66%,#58655a 66% calc(66% + 1px),transparent calc(66% + 1px) calc(100% - 1px),#58655a calc(100% - 1px) 100%)}
+html[data-theme="dark"] .goal-card{background:#595959;color:#ededed;border-color:#6a6a6a}
+html[data-theme="dark"] .goal-card .goal-head,html[data-theme="dark"] .goal-card .goal-summary,html[data-theme="dark"] .goal-card .goal-meta,html[data-theme="dark"] .goal-card .goal-current,html[data-theme="dark"] .goal-card .goal-target,html[data-theme="dark"] .goal-card .goal-percent{color:#ededed}
+html[data-theme="dark"] .goal-card .goal-track{background:#6a6a6a}
+html[data-theme="dark"] .goal-card .goal-track span{background:linear-gradient(90deg,#98ba9d,#62856a)}
+html[data-theme="dark"] .metric-icon,html[data-theme="dark"] .note-mark,html[data-theme="dark"] .empty-add,html[data-theme="dark"] .activity-summary-icon,html[data-theme="dark"] .subject-card-delete,html[data-theme="dark"] .dialog-close{background:#595959;color:#e8e8e8;border-color:#707070}
+html[data-theme="dark"] .mode-switch,html[data-theme="dark"] .activity-day-summary,html[data-theme="dark"] .subject-overview-stat,html[data-theme="dark"] .toast{background:#3a403b;color:#e3e9e4;border-color:#525d54}
+html[data-theme="dark"] .activity-day-summary *,html[data-theme="dark"] .subject-overview-stat strong,html[data-theme="dark"] .subject-overview-stat span,html[data-theme="dark"] .toast{color:#e3e9e4}
+html[data-theme="dark"] .calendar-day{background:#353c37;color:#d4ddd6;border-color:#414a43}
+html[data-theme="dark"] .calendar-day.has-activity{background:#405447;color:#e4eee6}
+html[data-theme="dark"] .calendar-day.selected{outline-color:#a1c2a7}
+html.theme-transition,html.theme-transition body,html.theme-transition .main,html.theme-transition .topbar,html.theme-transition .intro,html.theme-transition .metrics,html.theme-transition .dashboard-grid,html.theme-transition .panel,html.theme-transition .metric,html.theme-transition .metric-icon,html.theme-transition .intro-note,html.theme-transition .note-mark,html.theme-transition .focus-config,html.theme-transition .focus-panel,html.theme-transition .goal-card,html.theme-transition .schedule-panel,html.theme-transition .field-select,html.theme-transition .field-input,html.theme-transition input,html.theme-transition textarea,html.theme-transition button,html.theme-transition .calendar-day,html.theme-transition .activity-day-summary,html.theme-transition .dialog,html.theme-transition .subject-card{transition:background .34s ease,color .34s ease,border-color .34s ease,box-shadow .34s ease,outline-color .34s ease}
+@media(prefers-reduced-motion:reduce){html.theme-transition *,html.theme-transition *:before,html.theme-transition *:after{transition-duration:0s!important}}
 @media(max-width:900px){.weekly-chart-wrap{height:132px}}
 @media(max-width:760px){.weekly-chart-wrap{height:126px}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .study-block-config>[data-study-block-field],html:not([data-motion="full"]) .bar-value{transition:none!important}}
@@ -1412,6 +1429,7 @@ let subjectsEditing=false;
 let selectedSubjectColor="#789582";
 let subjectDeleteTargetId=null;
 let themePreference="light";
+let themeTransitionTimer=null;
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
 const Motion=(()=>{
@@ -1615,9 +1633,12 @@ function syncTheme(){
   button.innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg>';
 }
 function toggleTheme(){
+  const root=document.documentElement;
+  root.classList.add("theme-transition");
   themePreference=themePreference==="dark"?"light":"dark";
   try{localStorage.setItem("study-orbit-theme",themePreference);}catch{showToast("Could not save the theme preference.");}
   syncTheme();Motion.pulse($("themeToggle"),{duration:260,scale:1.08});
+  clearTimeout(themeTransitionTimer);themeTransitionTimer=window.setTimeout(()=>root.classList.remove("theme-transition"),420);
 }
 
 function normalizeSubject(name){
