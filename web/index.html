@@ -158,6 +158,7 @@ button,input,select{min-width:0}
 .subject-card .subject-time{color:#61796a;font:500 16px var(--serif)}
 .subjects-heading-actions{display:flex;align-items:center;gap:9px}
 .subjects-edit-button{padding:5px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:#718078;font:8px var(--mono);letter-spacing:.04em;text-transform:uppercase;transition:background .18s,border-color .18s,color .18s}
+.subjects-edit-button{min-width:52px;min-height:28px;padding:0 10px;border:1px solid #d6e1d9;border-radius:8px;background:var(--surface);font-size:9px;font-weight:600;letter-spacing:.02em;text-transform:none;box-shadow:0 2px 6px rgba(48,70,56,.04)}
 .subjects-edit-button:hover,.subjects-edit-button[aria-pressed="true"]{border-color:#d7e3da;background:#eef3ef;color:#587661}
 .subject-card{position:relative}
 .subject-card-select{width:100%;height:100%;min-height:100px;display:block;padding:12px;border:0;background:transparent;color:inherit;text-align:left}
@@ -165,16 +166,17 @@ button,input,select{min-width:0}
 .subject-card-name{display:block;width:100%;margin-top:9px;padding:0;border:0;background:none;color:#47594e;font-size:10px;font-weight:700;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .subject-card-name:hover{color:#54745e}
 .subject-name-input{width:100%;height:20px;margin-top:9px;padding:0 4px;border:0;border-bottom:1px solid #91aa9a;border-radius:0;background:transparent;color:#47594e;font:700 10px var(--sans);outline:none}
-.subject-card-delete{width:24px;height:24px;display:grid;place-items:center;border:1px solid #ecd9d5;border-radius:7px;background:#fff8f6;color:#a45f53;font-size:17px;line-height:1;transition:transform .18s,opacity .18s,background .18s}
+.subject-card-delete{position:absolute;inset:12px 12px auto auto;width:24px;height:24px;display:grid;place-items:center;border:1px solid #ecd9d5;border-radius:7px;background:#fff8f6;color:#a45f53;font-size:17px;line-height:1;transition:transform .18s,opacity .18s,background .18s}
+.subject-card-delete[hidden]{display:none!important}
 .subject-card-delete:hover{background:#f8e9e5;transform:scale(1.06)}
 .subject-card.is-editing .subject-card-delete{animation:subject-control-in .24s cubic-bezier(.22,1,.36,1) both}
-.subject-card.is-editing .subject-time{animation:subject-control-out .18s ease both}
+.subject-card.is-editing .subject-time{animation:subject-control-out .18s ease both;opacity:0}
 @keyframes subject-control-in{from{opacity:0;transform:scale(.65) rotate(-24deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes subject-control-out{to{opacity:0;transform:scale(.7)}}
-.subject-add-card{min-height:112px;display:grid;place-items:center;align-content:center;gap:7px;border:1px dashed #c7d7cc;border-radius:12px;background:rgba(242,246,243,.64);color:#66836f;transition:background .2s,border-color .2s,transform .2s}
+.subject-add-card{grid-column:1/-1;justify-self:end;width:34px;height:28px;min-height:28px;display:grid;place-items:center;padding:0;border:1px solid #c7d7cc;border-radius:8px;background:rgba(242,246,243,.64);color:#66836f;transition:background .2s,border-color .2s,transform .2s}
 .subject-add-card:hover{border-color:#91aa99;background:#eaf1ec;transform:translateY(-1px)}
 .subject-add-card svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.subject-add-card span{font:9px var(--mono);letter-spacing:.04em}
+.subject-add-card span{display:none}
 .subject-grid.is-editing{padding-bottom:8px;transition:padding .28s cubic-bezier(.22,1,.36,1)}
 .activity-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,.8fr);gap:13px}
 .calendar-panel{min-width:0}
@@ -1116,7 +1118,6 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg></button>
-        <button class="motion-toggle" id="motionToggle" type="button" role="switch" aria-checked="true" aria-label="Full motion enabled" title="Full motion enabled for Plutonius">Motion · Full</button>
         <button class="primary-small" id="quickAddSession" type="button">+ Study block</button>
       </div>
     </header>
@@ -1310,6 +1311,13 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
   </form>
 </dialog>
 
+<dialog class="dialog confirm-dialog" id="subjectDeleteDialog" aria-labelledby="subjectDeleteHeading">
+  <div class="dialog-inner">
+    <div class="dialog-head"><div><div class="eyebrow">YOUR SUBJECTS</div><h2 id="subjectDeleteHeading">Delete this subject?</h2><p class="confirm-copy" id="subjectDeleteCopy">Its planned blocks will move to another subject. Recorded focus history will be kept.</p></div><button class="dialog-close" type="button" data-close="subjectDeleteDialog" aria-label="Close">×</button></div>
+    <div class="dialog-actions"><button class="secondary-button" type="button" data-close="subjectDeleteDialog">Cancel</button><button class="danger-button" id="confirmSubjectDelete" type="button">Delete subject</button></div>
+  </div>
+</dialog>
+
 <dialog class="dialog goal-dialog" id="goalDialog" aria-labelledby="goalDialogTitle">
   <form class="dialog-inner" id="goalForm">
     <div class="dialog-head"><div><div class="eyebrow">DAILY INTENTION</div><h2 id="goalDialogTitle">Set your study goal</h2><p class="goal-intro">Choose a daily focus target that feels steady and achievable.</p></div><button class="dialog-close" type="button" data-close="goalDialog" aria-label="Close">×</button></div>
@@ -1369,6 +1377,7 @@ let motionPreference="full";
 let subjectHistoryCollapseTimer=null;
 let subjectsEditing=false;
 let selectedSubjectColor="#789582";
+let subjectDeleteTargetId=null;
 let themePreference="light";
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
@@ -2080,6 +2089,7 @@ function renderSubjects(){
     const current=activeFocus&&subject.id===selectedSubjectId;
     const card=el("article","subject-card");card.dataset.motionKey=subject.id;card.style.setProperty("--subject-color",subject.color);
     card.classList.toggle("is-current",subject.id===selectedSubjectId);
+    card.classList.toggle("is-editing",subjectsEditing);
     const top=el("div","subject-card-top");const dot=el("i","subject-dot");
     const time=el("span","subject-time",formatMinutes(minutes));
     time.title=liveMinutes?formatMinutes(minutes)+" total, including "+formatMinutes(liveMinutes)+" in the active focus session":"Total completed focus time";
@@ -2114,11 +2124,19 @@ function beginSubjectRename(subject,nameElement){
 function deleteSubject(id){
   if(SUBJECTS.length<=1){showToast("Keep at least one subject in your study space.");return;}
   const subject=subjectById(id);if(!subject)return;
-  if(!window.confirm('Delete "'+subject.name+'"? Planned blocks and study history will keep their recorded subject.'))return;
+  subjectDeleteTargetId=id;
+  $("subjectDeleteHeading").textContent='Delete “'+subject.name+'”?';
+  $("subjectDeleteCopy").textContent="Planned blocks will move to another subject. Recorded focus history will be kept.";
+  openDialogAnimated($("subjectDeleteDialog"),$("subjectGrid"));
+}
+function confirmDeleteSubject(){
+  const id=subjectDeleteTargetId;
+  const subject=subjectById(id);if(!subject)return;
   SUBJECTS=SUBJECTS.filter(item=>item.id!==id);
   if(state.timer.subjectId===id)state.timer.subjectId=SUBJECTS[0].id;
   if(state.schedule.some(item=>item.subjectId===id))state.schedule.forEach(item=>{if(item.subjectId===id)item.subjectId=state.timer.subjectId||SUBJECTS[0].id;});
-  saveState();populateSubjectSelects();renderStudyBlockSelect();renderSchedule();renderSubjects();paintTimer();showToast(subject.name+" removed from Your subjects.");
+  subjectDeleteTargetId=null;saveState();populateSubjectSelects();renderStudyBlockSelect();renderSchedule();renderSubjects();paintTimer();
+  closeDialogAnimated($("subjectDeleteDialog"));showToast(subject.name+" removed from Your subjects.");
 }
 function openSubjectAddDialog(source){
   const palette=["#789582","#829ca7","#9a8caa","#bd9179","#b59b70","#79959a","#8c9b72","#ad827e"];
@@ -2306,8 +2324,8 @@ function bindEvents(){
   $("scheduleDate").addEventListener("change",()=>{state.selectedDate=$("scheduleDate").value||todayKey();saveState();renderSchedule();});
   $("previousMonth").addEventListener("click",()=>changeCalendarMonth(-1));
   $("nextMonth").addEventListener("click",()=>changeCalendarMonth(1));
-  $("motionToggle").addEventListener("click",toggleMotionPreference);
   $("themeToggle").addEventListener("click",toggleTheme);
+  $("confirmSubjectDelete").addEventListener("click",confirmDeleteSubject);
   $("subjectsEdit").addEventListener("click",()=>{subjectsEditing=!subjectsEditing;renderSubjects();if(subjectsEditing)Motion.enter($("subjectGrid"),{duration:260,y:5,scale:1});});
   $("subjectAddForm").addEventListener("submit",event=>{
     event.preventDefault();
