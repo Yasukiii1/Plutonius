@@ -46,6 +46,7 @@ button,input,select{min-width:0}
 .today-date{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:#64756b;font:10px var(--mono);white-space:nowrap}
 .primary-small{height:34px;padding:0 12px;border:1px solid #657f70;border-radius:9px;background:#657f70;color:#fff;font-size:11px;font-weight:700;transition:background .16s,border-color .16s}
 .primary-small:hover{background:#526f5e}
+.primary-small:disabled,.primary-small:disabled:hover{opacity:.48;cursor:not-allowed;background:#657f70;border-color:#657f70;transform:none}
 .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
 .eyebrow{margin-bottom:7px;color:#7c9184;font:9px var(--mono);letter-spacing:.15em;text-transform:uppercase}
 .intro h1{margin:0;color:#35453c;font:500 clamp(39px,4.3vw,57px)/.99 var(--serif);letter-spacing:-.035em}
@@ -106,7 +107,7 @@ button,input,select{min-width:0}
 .schedule-list{display:grid}
 .schedule-add-button{justify-self:center;margin:10px 0 2px;padding:7px 12px;border:1px solid #d6e1d9;border-radius:8px;background:#f2f6f3;color:#637b6b;font-size:10px;font-weight:650;transition:background .16s,border-color .16s,transform .16s}
 .schedule-add-button:hover{border-color:#bdcfc2;background:#eaf1ec;transform:translateY(-1px)}
-.empty-state{padding:14px 8px;border-top:1px solid #e8eeea;text-align:center}.empty-add{width:58px;height:58px;margin:0 auto;display:grid;place-items:center;border:1px solid #dce5df;border-radius:16px;background:#f1f5f2;color:#718b79;font-size:34px;line-height:1;transition:background .16s,border-color .16s,transform .16s}.empty-add:hover{background:#eaf1ec;border-color:#bdcfc2;transform:translateY(-1px)}
+.empty-state{padding:14px 8px;border-top:1px solid #e8eeea;text-align:center}.empty-copy{margin:10px 0;color:var(--muted);font-size:12px}.empty-add{width:58px;height:58px;margin:0 auto;display:grid;place-items:center;border:1px solid #dce5df;border-radius:16px;background:#f1f5f2;color:#718b79;font-size:34px;line-height:1;transition:background .16s,border-color .16s,transform .16s}.empty-add:hover{background:#eaf1ec;border-color:#bdcfc2;transform:translateY(-1px)}
 .empty-symbol{width:35px;height:35px;margin:0 auto 8px;display:grid;place-items:center;border:1px solid #e0e8e2;border-radius:11px;background:#f1f5f2;color:#82978a}
 .empty-symbol svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .empty-state strong{display:block;color:#4c5e53;font:500 18px var(--serif)}
@@ -158,7 +159,7 @@ button,input,select{min-width:0}
 .subject-card .subject-time{color:#61796a;font:500 16px var(--serif)}
 .subjects-heading-actions{display:flex;align-items:center;gap:9px}
 .subjects-edit-button{padding:5px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:#718078;font:8px var(--mono);letter-spacing:.04em;text-transform:uppercase;transition:background .18s,border-color .18s,color .18s}
-.subjects-edit-button{min-width:52px;min-height:28px;padding:0 10px;border:1px solid #d6e1d9;border-radius:8px;background:var(--surface);font-size:9px;font-weight:600;letter-spacing:.02em;text-transform:none;box-shadow:0 2px 6px rgba(48,70,56,.04)}
+.subjects-edit-button{min-width:60px;min-height:32px;padding:0 12px;border:1px solid #d6e1d9;border-radius:9px;background:var(--surface);font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;box-shadow:0 2px 6px rgba(48,70,56,.04)}
 .subjects-edit-button:hover,.subjects-edit-button[aria-pressed="true"]{border-color:#d7e3da;background:#eef3ef;color:#587661}
 .subject-card{position:relative}
 .subject-card-select{width:100%;height:100%;min-height:100px;display:block;padding:12px;border:0;background:transparent;color:inherit;text-align:left}
@@ -1846,9 +1847,18 @@ function renderSchedule(){
   list.replaceChildren();
   renderStudyBlockSelect();
   const date=$("scheduleDate").value||todayKey();
+  if(!$("scheduleDate").value){$("scheduleDate").value=date;state.selectedDate=date;saveState();}
+  const canCreate=date>=todayKey();
   const items=state.schedule.filter(s=>s.date===date).sort((a,b)=>a.time.localeCompare(b.time));
+  const quickAdd=$("quickAddSession");
+  quickAdd.disabled=!canCreate;
+  quickAdd.textContent=canCreate?"+ Study block":(items.length?"Past day":"No plans");
+  quickAdd.title=canCreate?"Add a study block":"Past days are view-only";
   if(!items.length){
-    const empty=el("div","empty-state");const add=el("button","empty-add","+");add.type="button";add.setAttribute("aria-label","Add study block");add.title="Add study block";add.addEventListener("click",()=>openScheduleDialog("",add));empty.append(add);list.appendChild(empty);Motion.reconcile(list,previous,{stagger:0,duration:240});return;
+    const empty=el("div","empty-state");
+    if(canCreate){const add=el("button","empty-add","+");add.type="button";add.setAttribute("aria-label","Add study block");add.title="Add study block";add.addEventListener("click",()=>openScheduleDialog("",add));empty.append(add);}
+    else empty.appendChild(el("p","empty-copy","No plans for this day"));
+    list.appendChild(empty);Motion.reconcile(list,previous,{stagger:0,duration:240});return;
   }
   items.forEach(item=>{
     const row=el("div","schedule-row"+(item.done?" is-done":""));
@@ -1858,21 +1868,28 @@ function renderSchedule(){
     copy.append(title,meta);
     if(item.description){const description=el("small","schedule-description",item.description);copy.appendChild(description);}
     const actions=el("div","schedule-actions");
-    const done=el("button","icon-button",item.done?"↶":"✓");done.type="button";done.title=item.done?"Mark as planned":"Mark as completed";done.setAttribute("aria-label",done.title);done.addEventListener("click",()=>{item.done=!item.done;saveState();renderSchedule();});
-    const edit=el("button","icon-button","✎");edit.type="button";edit.title="Edit block";edit.setAttribute("aria-label","Edit "+item.title);edit.addEventListener("click",()=>{
-      if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;}
-      openScheduleDialog(item.id,edit);
-    });
-    const del=el("button","icon-button danger","×");del.type="button";del.title="Delete block";del.setAttribute("aria-label","Delete "+item.title);del.addEventListener("click",()=>{
-      if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before deleting it.");return;}
-      openDeleteConfirmation(item.id,row,del);
-    });
-    actions.append(done,edit,del);row.append(time,dot,copy,actions);list.appendChild(row);
+    if(canCreate){
+      const done=el("button","icon-button",item.done?"↶":"✓");done.type="button";done.title=item.done?"Mark as planned":"Mark as completed";done.setAttribute("aria-label",done.title);done.addEventListener("click",()=>{if(!canCreate)return;item.done=!item.done;saveState();renderSchedule();});
+      const edit=el("button","icon-button","✎");edit.type="button";edit.title="Edit block";edit.setAttribute("aria-label","Edit "+item.title);edit.addEventListener("click",()=>{
+        if(!canCreate)return;
+        if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;}
+        openScheduleDialog(item.id,edit);
+      });
+      const del=el("button","icon-button danger","×");del.type="button";del.title="Delete block";del.setAttribute("aria-label","Delete "+item.title);del.addEventListener("click",()=>{
+        if(!canCreate)return;
+        if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before deleting it.");return;}
+        openDeleteConfirmation(item.id,row,del);
+      });
+      actions.append(done,edit,del);
+    }
+    row.classList.toggle("is-readonly",!canCreate);row.append(time,dot,copy,actions);list.appendChild(row);
   });
-  const add=el("button","schedule-add-button","+ Add study block");
-  add.type="button";
-  add.addEventListener("click",()=>openScheduleDialog("",add));
-  list.appendChild(add);
+  if(canCreate){
+    const add=el("button","schedule-add-button","+ Add study block");
+    add.type="button";
+    add.addEventListener("click",()=>openScheduleDialog("",add));
+    list.appendChild(add);
+  }
   Motion.reconcile(list,previous,{stagger:28,duration:280});
 }
 function lockDialogPageScroll(){
@@ -1948,13 +1965,16 @@ function confirmDeleteStudyBlock(){
 
 function openScheduleDialog(id,source){
   const item=state.schedule.find(s=>s.id===id);
+  const day=item?item.date:($("scheduleDate").value||todayKey());
+  if(!day||day<todayKey()){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
   $("scheduleId").value=item?item.id:"";
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
   $("scheduleTitle").value=item?item.title:"";
   $("scheduleDescription").value=item?(item.description||""):"";
   $("scheduleSubject").value=item?(item.subjectId||""):"math";
   $("scheduleDuration").value=String(item?(item.durationMinutes||25):25);
-  $("scheduleDay").value=item?item.date:($("scheduleDate").value||todayKey());
+  $("scheduleDay").min=todayKey();
+  $("scheduleDay").value=day;
   $("scheduleTime").value=item?item.time:new Date().toTimeString().slice(0,5);
   openDialogAnimated($("scheduleDialog"),source);
   requestAnimationFrame(()=>$("scheduleTitle").focus({preventScroll:true}));
@@ -1963,6 +1983,7 @@ function openScheduleDialog(id,source){
 function openStudyBlockDetails(id,source){
   const item=state.schedule.find(block=>block.id===id);
   if(!item)return;
+  if(item.date<todayKey()){showToast("Past days are view-only.");return;}
   if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){
     showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");
     return;
@@ -2513,7 +2534,9 @@ function bindEvents(){
     const id=$("scheduleId").value,title=$("scheduleTitle").value.trim();
     if(!title)return;
     const old=state.schedule.find(s=>s.id===id);
-    const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:$("scheduleDay").value,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
+    const day=$("scheduleDay").value;
+    if(!day||day<todayKey()||(old&&old.date<todayKey())){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
+    const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
     if(id)state.schedule=state.schedule.map(s=>s.id===id?item:s);else state.schedule.push(item);
     state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;renderSchedule();
     closeDialogAnimated($("scheduleDialog"));
@@ -2572,6 +2595,10 @@ function closeDialogAnimated(dialog){
 }
 function initialize(){
   loadState();
+  // The plan picker should always open on the current local date, regardless of
+  // which historical date was selected in the previous app session.
+  state.selectedDate=todayKey();
+  saveState();
   syncMotionPreference();
   syncTheme();
   paintLocalClock();
