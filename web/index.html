@@ -40,6 +40,9 @@ button,input,select{min-width:0}
 .wordmark{display:flex;align-items:center;gap:10px;color:#526a5b;font-size:11px;font-weight:700;letter-spacing:.16em}
 .wordmark-dot{width:9px;height:9px;display:inline-block;background:#92a99a;border:2px solid #dfe9e2;border-radius:3px;transform:rotate(45deg)}
 .top-actions{display:flex;align-items:center;gap:9px}
+.theme-toggle{width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:#66786d;transition:background .2s,border-color .2s,transform .2s}
+.theme-toggle:hover{border-color:#bdcfc2;background:#f2f6f3;transform:translateY(-1px)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .today-date{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:#64756b;font:10px var(--mono);white-space:nowrap}
 .primary-small{height:34px;padding:0 12px;border:1px solid #657f70;border-radius:9px;background:#657f70;color:#fff;font-size:11px;font-weight:700;transition:background .16s,border-color .16s}
 .primary-small:hover{background:#526f5e}
@@ -153,6 +156,26 @@ button,input,select{min-width:0}
 .subject-card strong{display:block;overflow:hidden;margin-top:9px;color:#47594e;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .subject-card small{display:block;margin-top:3px;color:#86938b;font:9px var(--mono)}
 .subject-card .subject-time{color:#61796a;font:500 16px var(--serif)}
+.subjects-heading-actions{display:flex;align-items:center;gap:9px}
+.subjects-edit-button{padding:5px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:#718078;font:8px var(--mono);letter-spacing:.04em;text-transform:uppercase;transition:background .18s,border-color .18s,color .18s}
+.subjects-edit-button:hover,.subjects-edit-button[aria-pressed="true"]{border-color:#d7e3da;background:#eef3ef;color:#587661}
+.subject-card{position:relative}
+.subject-card-select{width:100%;height:100%;min-height:100px;display:block;padding:12px;border:0;background:transparent;color:inherit;text-align:left}
+.subject-card-select:hover{background:transparent;transform:none}
+.subject-card-name{display:block;width:100%;margin-top:9px;padding:0;border:0;background:none;color:#47594e;font-size:10px;font-weight:700;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.subject-card-name:hover{color:#54745e}
+.subject-name-input{width:100%;height:20px;margin-top:9px;padding:0 4px;border:0;border-bottom:1px solid #91aa9a;border-radius:0;background:transparent;color:#47594e;font:700 10px var(--sans);outline:none}
+.subject-card-delete{width:24px;height:24px;display:grid;place-items:center;border:1px solid #ecd9d5;border-radius:7px;background:#fff8f6;color:#a45f53;font-size:17px;line-height:1;transition:transform .18s,opacity .18s,background .18s}
+.subject-card-delete:hover{background:#f8e9e5;transform:scale(1.06)}
+.subject-card.is-editing .subject-card-delete{animation:subject-control-in .24s cubic-bezier(.22,1,.36,1) both}
+.subject-card.is-editing .subject-time{animation:subject-control-out .18s ease both}
+@keyframes subject-control-in{from{opacity:0;transform:scale(.65) rotate(-24deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes subject-control-out{to{opacity:0;transform:scale(.7)}}
+.subject-add-card{min-height:112px;display:grid;place-items:center;align-content:center;gap:7px;border:1px dashed #c7d7cc;border-radius:12px;background:rgba(242,246,243,.64);color:#66836f;transition:background .2s,border-color .2s,transform .2s}
+.subject-add-card:hover{border-color:#91aa99;background:#eaf1ec;transform:translateY(-1px)}
+.subject-add-card svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.subject-add-card span{font:9px var(--mono);letter-spacing:.04em}
+.subject-grid.is-editing{padding-bottom:8px;transition:padding .28s cubic-bezier(.22,1,.36,1)}
 .activity-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,.8fr);gap:13px}
 .calendar-panel{min-width:0}
 .calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
@@ -244,6 +267,12 @@ footer span:last-child{font:9px var(--mono);letter-spacing:.06em}
 .form-field.full{grid-column:1/-1}
 .form-field label{color:#718078;font-size:9px;font-weight:700}
 .form-field input,.form-field select{width:100%;min-height:37px;padding:8px 10px;border:1px solid #dce5df;border-radius:8px;background:var(--surface);color:#46584c;font-size:10px}
+.subject-add-dialog{width:min(360px,calc(100% - 30px))}
+.subject-add-dialog .dialog-inner{padding:21px}
+.subject-add-dialog .form-field{display:grid;gap:6px}
+.subject-color-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.subject-color-choice{width:27px;height:27px;padding:0;border:2px solid transparent;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px color-mix(in srgb,var(--swatch) 48%,#fff);transition:transform .16s,box-shadow .16s}
+.subject-color-choice[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--swatch);transform:scale(.9)}
 .form-field textarea{width:100%;min-height:54px;max-height:90px;resize:vertical;padding:8px 10px;border:1px solid #dce5df;border-radius:8px;background:var(--surface);color:#46584c;font:10px/1.45 var(--sans);transition:border-color .16s,box-shadow .16s}
 .form-field textarea:focus{border-color:#91aa9a;box-shadow:0 0 0 3px rgba(145,170,154,.16);outline:0}
 .form-field textarea::placeholder{color:#9aa69e}
@@ -1057,6 +1086,26 @@ button:disabled{transform:none!important;filter:none!important}
 .motion-toggle[aria-checked="false"]:hover{border-color:#dfcfc4;color:#806653}
 @media(max-width:600px){.motion-toggle{height:31px;padding:0 8px;font-size:8px}}
 
+html[data-theme="dark"]{color-scheme:dark;--canvas:#171d19;--surface:#222a25;--surface-2:#252e28;--surface-3:#29352d;--ink:#e3ebe5;--ink-2:#c2cec5;--muted:#a0aea4;--muted-2:#87968b;--line:#39473d;--line-strong:#4b5d50;--sage:#91ad98;--sage-dark:#71927b;--sage-soft:#2d3b31;--warm:#c4a188;--warm-soft:#342b25;--shadow:0 12px 34px rgba(0,0,0,.24);--shadow-soft:0 5px 18px rgba(0,0,0,.18)}
+html[data-theme="dark"] body{background:radial-gradient(ellipse at 50% -8%,rgba(121,151,129,.12),transparent 54%),var(--canvas);color:var(--ink)}
+html[data-theme="dark"] body:before{opacity:.16}
+html[data-theme="dark"] .wordmark,html[data-theme="dark"] .intro h1,html[data-theme="dark"] .metric-value,html[data-theme="dark"] .timer,html[data-theme="dark"] .subject-card strong,html[data-theme="dark"] .subject-card-name{color:#e1ebe3}
+html[data-theme="dark"] .today-date,html[data-theme="dark"] .metric,html[data-theme="dark"] .focus-panel,html[data-theme="dark"] .goal-card,html[data-theme="dark"] .schedule-panel,html[data-theme="dark"] .subject-section,html[data-theme="dark"] .activity-section,html[data-theme="dark"] .intro-note,html[data-theme="dark"] .theme-toggle{background-color:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .focus-config,html[data-theme="dark"] .field-select,html[data-theme="dark"] .field-input,html[data-theme="dark"] .form-field input,html[data-theme="dark"] .form-field select,html[data-theme="dark"] .form-field textarea,html[data-theme="dark"] .schedule-date,html[data-theme="dark"] .mode-switch,html[data-theme="dark"] .motion-toggle{background-color:#1d251f;color:#dbe6de;border-color:var(--line)}
+html[data-theme="dark"] .subject-card{background:linear-gradient(145deg,color-mix(in srgb,var(--subject-color) 17%,#242d27),#222a25 78%);border-color:color-mix(in srgb,var(--subject-color) 38%,#39473d)}
+html[data-theme="dark"] .subject-card:hover{background:linear-gradient(145deg,color-mix(in srgb,var(--subject-color) 23%,#273129),#252e28 78%)}
+html[data-theme="dark"] .subject-add-card{background:#202922;border-color:#4a5c4e;color:#a5c4aa}
+html[data-theme="dark"] .subject-card-name,html[data-theme="dark"] .subject-name-input{color:#dfe8e1}
+html[data-theme="dark"] .dialog{background:#232c26;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .dialog-head h2,html[data-theme="dark"] .panel-title,html[data-theme="dark"] .goal-current,html[data-theme="dark"] .schedule-copy strong{color:#e2ebe4}
+html[data-theme="dark"] .secondary-button,html[data-theme="dark"] .subjects-edit-button{background:#252f28;color:#bfcec2;border-color:#3d4d41}
+html[data-theme="dark"] .theme-toggle:hover,html[data-theme="dark"] .subjects-edit-button:hover,html[data-theme="dark"] .subjects-edit-button[aria-pressed="true"]{background:#2d3b31;color:#c4dfc9}
+html[data-theme="dark"] .intro p,html[data-theme="dark"] .metric-foot,html[data-theme="dark"] .goal-meta,html[data-theme="dark"] .schedule-meta,html[data-theme="dark"] .subject-card small{color:#9eada2}
+html[data-theme="dark"] .timer-ring-track{stroke:#34483a}
+html[data-theme="dark"] .timer-ring-progress{stroke:#99c5a2}
+html[data-theme="dark"] .timer-ring-marker{fill:#99c5a2}
+html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
+
 </style>
 </head>
 <body>
@@ -1066,6 +1115,7 @@ button:disabled{transform:none!important;filter:none!important}
       <div class="wordmark"><span class="wordmark-dot"></span> Plutonius</div>
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg></button>
         <button class="motion-toggle" id="motionToggle" type="button" role="switch" aria-checked="true" aria-label="Full motion enabled" title="Full motion enabled for Plutonius">Motion · Full</button>
         <button class="primary-small" id="quickAddSession" type="button">+ Study block</button>
       </div>
@@ -1155,7 +1205,7 @@ button:disabled{transform:none!important;filter:none!important}
     </div>
 
     <section class="panel subject-section" id="subjects">
-      <div class="panel-header"><div><h2 class="panel-title">Your subjects</h2><p class="panel-subtitle">A quick view of where your study time is going. Select a subject to focus on it.</p></div><span class="mono-label">IGCSE / 09 SUBJECTS</span></div>
+      <div class="panel-header"><div><h2 class="panel-title">Your subjects</h2><p class="panel-subtitle">A quick view of where your study time is going. Select a subject to focus on it.</p></div><div class="subjects-heading-actions"><span class="mono-label" id="subjectCountLabel">IGCSE / 09 SUBJECTS</span><button class="subjects-edit-button" id="subjectsEdit" type="button" aria-pressed="false">Edit</button></div></div>
       <div class="subject-grid" id="subjectGrid"></div>
     </section>
 
@@ -1251,6 +1301,15 @@ button:disabled{transform:none!important;filter:none!important}
   </div>
 </dialog>
 
+<dialog class="dialog subject-add-dialog" id="subjectAddDialog" aria-labelledby="subjectAddHeading">
+  <form class="dialog-inner" id="subjectAddForm">
+    <div class="dialog-head"><div><div class="eyebrow">YOUR SUBJECTS</div><h2 id="subjectAddHeading">Add a subject</h2><p>Give a new subject a name and its own color.</p></div><button class="dialog-close" type="button" data-close="subjectAddDialog" aria-label="Close">×</button></div>
+    <div class="form-field"><label for="newSubjectName">SUBJECT NAME</label><input class="field-input" id="newSubjectName" type="text" maxlength="32" placeholder="e.g. Japanese" required></div>
+    <div class="subject-color-options" id="subjectColorOptions" role="group" aria-label="Choose a subject color"></div>
+    <div class="dialog-actions"><button class="secondary-button" type="button" data-close="subjectAddDialog">Cancel</button><button class="primary-button" type="submit">Add subject</button></div>
+  </form>
+</dialog>
+
 <dialog class="dialog goal-dialog" id="goalDialog" aria-labelledby="goalDialogTitle">
   <form class="dialog-inner" id="goalForm">
     <div class="dialog-head"><div><div class="eyebrow">DAILY INTENTION</div><h2 id="goalDialogTitle">Set your study goal</h2><p class="goal-intro">Choose a daily focus target that feels steady and achievable.</p></div><button class="dialog-close" type="button" data-close="goalDialog" aria-label="Close">×</button></div>
@@ -1274,7 +1333,7 @@ button:disabled{transform:none!important;filter:none!important}
 const KEY="study-orbit-v4";
 const PREVIOUS_KEY="study-orbit-v3";
 const LEGACY_KEY="study-orbit-v2";
-const SUBJECTS=[
+const DEFAULT_SUBJECTS=[
   {id:"math",name:"Mathematics",color:"#789582"},
   {id:"add-math",name:"Additional Mathematics",color:"#a68f78"},
   {id:"chemistry",name:"Chemistry",color:"#829ca7"},
@@ -1285,6 +1344,7 @@ const SUBJECTS=[
   {id:"malay",name:"Malay",color:"#b59b70"},
   {id:"chinese",name:"Chinese",color:"#ad827e"}
 ];
+let SUBJECTS=DEFAULT_SUBJECTS.map(subject=>({...subject}));
 const FOCUS_SECONDS=25*60;
 const BREAK_SECONDS=5*60;
 const $=id=>document.getElementById(id);
@@ -1297,7 +1357,7 @@ const escapeText=value=>String(value==null?"":value);
 const formatMinutes=value=>{const n=Math.max(0,Math.round(Number(value)||0));const h=Math.floor(n/60),m=n%60;return h?(m?h+"h "+m+"m":h+"h"):m+"m"};
 const formatTime=value=>{if(!value)return"";const p=value.split(":");const d=new Date(2000,0,1,Number(p[0]),Number(p[1]));return d.toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"})};
 function paintLocalClock(){const clock=$("localClock");if(clock)clock.textContent=new Date().toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"});}
-const defaults=()=>({schemaVersion:4,goal:120,tasks:[],schedule:[],sessions:[],legacyLogs:{},completedByDay:{},timer:{mode:"focus",remainingSeconds:FOCUS_SECONDS,running:false,endsAt:null,startedAt:null,durationMinutes:25,subjectId:"math",taskId:"",scheduleId:""},selectedDate:todayKey()});
+const defaults=()=>({schemaVersion:4,goal:120,tasks:[],schedule:[],sessions:[],subjects:DEFAULT_SUBJECTS.map(subject=>({...subject})),legacyLogs:{},completedByDay:{},timer:{mode:"focus",remainingSeconds:FOCUS_SECONDS,running:false,endsAt:null,startedAt:null,durationMinutes:25,subjectId:"math",taskId:"",scheduleId:""},selectedDate:todayKey()});
 let state=defaults();
 let timerInterval=null;
 let selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -1307,6 +1367,9 @@ let deleteTargetId=null;
 let calendarDirection=1;
 let motionPreference="full";
 let subjectHistoryCollapseTimer=null;
+let subjectsEditing=false;
+let selectedSubjectColor="#789582";
+let themePreference="light";
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
 const Motion=(()=>{
@@ -1500,6 +1563,20 @@ function toggleMotionPreference(){
   showToast(motionPreference==="full"?"Full motion enabled for Plutonius.":"Following the Windows motion preference.");
   if(motionPreference==="full")Motion.pulse($("motionToggle"),{duration:300,scale:1.035});
 }
+function syncTheme(){
+  try{themePreference=localStorage.getItem("study-orbit-theme")==="dark"?"dark":"light";}catch{themePreference="light";}
+  document.documentElement.dataset.theme=themePreference;
+  const button=$("themeToggle");
+  const dark=themePreference==="dark";
+  button.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+  button.title=dark?"Switch to light theme":"Switch to dark theme";
+  button.innerHTML=dark?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg>';
+}
+function toggleTheme(){
+  themePreference=themePreference==="dark"?"light":"dark";
+  try{localStorage.setItem("study-orbit-theme",themePreference);}catch{showToast("Could not save the theme preference.");}
+  syncTheme();Motion.pulse($("themeToggle"),{duration:260,scale:1.08});
+}
 
 function normalizeSubject(name){
   const value=String(name||"").toLowerCase();
@@ -1547,12 +1624,17 @@ function loadState(){
   if(!state.legacyLogs||typeof state.legacyLogs!=="object")state.legacyLogs={};
   if(!state.completedByDay||typeof state.completedByDay!=="object")state.completedByDay={};
   if(!state.timer||typeof state.timer!=="object")state.timer=defaults().timer;
+  if(!Array.isArray(state.subjects))state.subjects=DEFAULT_SUBJECTS.map(subject=>({...subject}));
+  SUBJECTS=state.subjects.filter(subject=>subject&&typeof subject.id==="string"&&typeof subject.name==="string"&&subject.name.trim()).map(subject=>({id:subject.id,name:subject.name.trim().slice(0,32),color:/^#[0-9a-f]{6}$/i.test(subject.color)?subject.color:DEFAULT_SUBJECTS.find(item=>item.id===subject.id)?.color||"#789582"}));
+  if(!SUBJECTS.length)SUBJECTS=DEFAULT_SUBJECTS.map(subject=>({...subject}));
+  state.subjects=SUBJECTS;
   state.goal=Math.min(600,Math.max(15,Number(state.goal)||120));
   state.timer={...defaults().timer,...state.timer};
   state.timer.subjectId=state.timer.subjectId||"math";
 }
 function saveState(){
   state.schemaVersion=4;
+  state.subjects=SUBJECTS;
   try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
   catch(error){showToast("Could not save. Export a backup and check browser storage.");return false;}
 }
@@ -1981,6 +2063,10 @@ function renderSubjects(){
   const grid=$("subjectGrid");
   const previous=Motion.capture(grid);
   grid.replaceChildren();
+  grid.classList.toggle("is-editing",subjectsEditing);
+  $("subjectsEdit").setAttribute("aria-pressed",String(subjectsEditing));
+  $("subjectsEdit").textContent=subjectsEditing?"Done":"Edit";
+  $("subjectCountLabel").textContent="IGCSE / "+String(SUBJECTS.length).padStart(2,"0")+" SUBJECTS";
   const activeFocus=state.timer.mode==="focus"&&!!state.timer.startedAt;
   const selectedSubjectId=state.timer.subjectId||"math";
   const elapsedSeconds=activeFocus?currentFocusElapsedSeconds():0;
@@ -1992,23 +2078,53 @@ function renderSubjects(){
     const liveMinutes=activeFocus&&subject.id===selectedSubjectId?Math.floor(elapsedSeconds/60):0;
     const minutes=completedMinutes+liveMinutes;
     const current=activeFocus&&subject.id===selectedSubjectId;
-    const card=el("button","subject-card");card.type="button";card.dataset.motionKey=subject.id;card.style.setProperty("--subject-color",subject.color);
+    const card=el("article","subject-card");card.dataset.motionKey=subject.id;card.style.setProperty("--subject-color",subject.color);
     card.classList.toggle("is-current",subject.id===selectedSubjectId);
-    card.disabled=activeFocus;
-    card.setAttribute("aria-pressed",String(subject.id===selectedSubjectId));
     const top=el("div","subject-card-top");const dot=el("i","subject-dot");
     const time=el("span","subject-time",formatMinutes(minutes));
     time.title=liveMinutes?formatMinutes(minutes)+" total, including "+formatMinutes(liveMinutes)+" in the active focus session":"Total completed focus time";
     top.append(dot,time);
-    const name=el("strong","",subject.name);
+    const remove=el("button","subject-card-delete","×");remove.type="button";remove.setAttribute("aria-label","Delete "+subject.name);remove.title="Delete subject";remove.hidden=!subjectsEditing;
+    top.appendChild(remove);
+    const select=el("button","subject-card-select");select.type="button";select.disabled=activeFocus;select.setAttribute("aria-pressed",String(subject.id===selectedSubjectId));
+    const name=el("strong","subject-card-name",subject.name);name.title=subjectsEditing?"Click to rename this subject":"";
     const status=current?(state.timer.running?" · +"+formatMinutes(liveMinutes)+" live":" · paused"):"";
     const meta=el("small","",sessions.length+" tracked "+(sessions.length===1?"session":"sessions")+status);
-    card.append(top,name,meta);
-    card.addEventListener("click",()=>selectSubject(subject.id));
-    card.addEventListener("dblclick",()=>openSubjectOverview(subject,card));
+    select.append(name,meta);card.append(top,select);
+    select.addEventListener("click",event=>{if(subjectsEditing){event.preventDefault();event.stopPropagation();beginSubjectRename(subject,name);return;}selectSubject(subject.id);});
+    select.addEventListener("dblclick",event=>{if(!subjectsEditing){event.preventDefault();openSubjectOverview(subject,card);}});
+    remove.addEventListener("click",event=>{event.stopPropagation();deleteSubject(subject.id);});
     grid.appendChild(card);
   });
+  if(subjectsEditing){
+    const add=el("button","subject-add-card");add.type="button";add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add subject</span>';
+    add.addEventListener("click",()=>openSubjectAddDialog(add));grid.appendChild(add);
+  }
   Motion.reconcile(grid,previous,{stagger:24,duration:280});
+}
+function beginSubjectRename(subject,nameElement){
+  if(subjectsEditing===false)return;
+  const input=el("input","subject-name-input");input.type="text";input.maxLength=32;input.value=subject.name;input.setAttribute("aria-label","Subject name");
+  nameElement.replaceWith(input);requestAnimationFrame(()=>{input.focus();input.select();});
+  let finished=false;
+  const finish=save=>{if(finished)return;finished=true;const next=input.value.trim();if(save&&next&&next!==subject.name){subject.name=next;saveState();renderStudyBlockSelect();renderSchedule();}renderSubjects();};
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();finish(true);}if(event.key==="Escape")finish(false);});
+  input.addEventListener("blur",()=>finish(true));
+}
+function deleteSubject(id){
+  if(SUBJECTS.length<=1){showToast("Keep at least one subject in your study space.");return;}
+  const subject=subjectById(id);if(!subject)return;
+  if(!window.confirm('Delete "'+subject.name+'"? Planned blocks and study history will keep their recorded subject.'))return;
+  SUBJECTS=SUBJECTS.filter(item=>item.id!==id);
+  if(state.timer.subjectId===id)state.timer.subjectId=SUBJECTS[0].id;
+  if(state.schedule.some(item=>item.subjectId===id))state.schedule.forEach(item=>{if(item.subjectId===id)item.subjectId=state.timer.subjectId||SUBJECTS[0].id;});
+  saveState();populateSubjectSelects();renderStudyBlockSelect();renderSchedule();renderSubjects();paintTimer();showToast(subject.name+" removed from Your subjects.");
+}
+function openSubjectAddDialog(source){
+  const palette=["#789582","#829ca7","#9a8caa","#bd9179","#b59b70","#79959a","#8c9b72","#ad827e"];
+  const options=$("subjectColorOptions");options.replaceChildren();selectedSubjectColor=palette[0];
+  palette.forEach((color,index)=>{const choice=el("button","subject-color-choice");choice.type="button";choice.style.setProperty("--swatch",color);choice.setAttribute("aria-label","Color "+(index+1));choice.setAttribute("aria-pressed",String(index===0));choice.addEventListener("click",()=>{selectedSubjectColor=color;options.querySelectorAll("button").forEach(item=>item.setAttribute("aria-pressed",String(item===choice)));});options.appendChild(choice);});
+  $("newSubjectName").value="";openDialogAnimated($("subjectAddDialog"),source);requestAnimationFrame(()=>$("newSubjectName").focus({preventScroll:true}));
 }
 function selectSubject(subjectId){
   if(state.timer.mode==="focus"&&state.timer.startedAt)return;
@@ -2191,6 +2307,19 @@ function bindEvents(){
   $("previousMonth").addEventListener("click",()=>changeCalendarMonth(-1));
   $("nextMonth").addEventListener("click",()=>changeCalendarMonth(1));
   $("motionToggle").addEventListener("click",toggleMotionPreference);
+  $("themeToggle").addEventListener("click",toggleTheme);
+  $("subjectsEdit").addEventListener("click",()=>{subjectsEditing=!subjectsEditing;renderSubjects();if(subjectsEditing)Motion.enter($("subjectGrid"),{duration:260,y:5,scale:1});});
+  $("subjectAddForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    const name=$("newSubjectName").value.trim();
+    if(!name)return;
+    if(SUBJECTS.some(item=>item.name.toLowerCase()===name.toLowerCase())){$("newSubjectName").setCustomValidity("That subject already exists.");$("newSubjectName").reportValidity();return;}
+    $("newSubjectName").setCustomValidity("");
+    const base=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"subject";
+    let id=base,n=2;while(SUBJECTS.some(item=>item.id===id))id=base+"-"+n++;
+    SUBJECTS.push({id,name,color:selectedSubjectColor});saveState();populateSubjectSelects();renderSubjects();renderStudyBlockSelect();
+    closeDialogAnimated($("subjectAddDialog"));showToast(name+" added to Your subjects.");
+  });
   $("quickAddSession").addEventListener("click",()=>openScheduleDialog("",$("quickAddSession")));
   $("subjectHistoryToggle").addEventListener("click",()=>{
     const toggle=$("subjectHistoryToggle");
@@ -2296,6 +2425,7 @@ function closeDialogAnimated(dialog){
 function initialize(){
   loadState();
   syncMotionPreference();
+  syncTheme();
   paintLocalClock();
   window.setInterval(paintLocalClock,15000);
   populateSubjectSelects();
