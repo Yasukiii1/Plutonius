@@ -1127,6 +1127,20 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
 .weekly-y-axis{height:calc(100% - 20px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:2px;color:#75847b;font:8px/1 var(--mono);font-variant-numeric:tabular-nums}
 .weekly-chart{position:relative;height:100%;display:flex;align-items:stretch;gap:7px;padding:0;isolation:isolate;overflow:visible}
 .weekly-chart svg{display:block;width:100%;height:100%;overflow:visible}
+.weekly-chart rect[data-bar]{cursor:pointer;transform-box:fill-box;transform-origin:center bottom;transition:transform .18s cubic-bezier(.22,1,.36,1),filter .18s ease}
+.weekly-chart rect[data-bar]:hover,.weekly-chart rect[data-bar]:focus-visible{transform:scaleY(1.045);filter:drop-shadow(0 2px 3px rgba(55,83,65,.2));outline:none}
+.weekly-hover-card{position:absolute;z-index:5;top:4px;left:38px;right:2px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 10px 28px rgba(36,52,42,.15);opacity:0;visibility:hidden;transform:translateY(5px) scale(.985);transform-origin:top center;transition:opacity .16s ease,transform .2s cubic-bezier(.22,1,.36,1),visibility .16s;pointer-events:none}
+.weekly-hover-card.is-visible{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.weekly-hover-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.weekly-hover-date{color:var(--ink);font:500 13px/1.2 var(--serif)}
+.weekly-hover-total{color:var(--muted);font:9px/1.2 var(--mono);white-space:nowrap}
+.weekly-hover-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.weekly-hover-subject{min-width:0;display:grid;grid-template-columns:7px minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 7px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2)}
+.weekly-hover-subject-dot{width:7px;height:7px;border-radius:50%;background:var(--subject-color,#789582)}
+.weekly-hover-subject-name{overflow:hidden;color:var(--ink-2);font:600 9px/1.25 var(--sans);text-overflow:ellipsis;white-space:nowrap}
+.weekly-hover-subject-time{color:var(--ink);font:9px/1 var(--mono);white-space:nowrap}
+.weekly-hover-subject-meta{grid-column:2/-1;margin-top:-2px;color:var(--muted);font:8px/1.2 var(--mono)}
+.weekly-hover-empty{grid-column:1/-1;padding:7px 8px;border-radius:7px;background:var(--surface-2);color:var(--muted);font-size:9px}
 .bar-column{position:relative;z-index:1;flex:1 1 0;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0}
 .bar-plot{position:relative;flex:1 1 auto;min-height:0}
 .bar-value{position:absolute;right:10%;bottom:0;left:10%;width:auto;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fac96,#587761);box-shadow:0 2px 6px rgba(63,101,75,.12);transition:height .42s cubic-bezier(.22,1,.36,1),filter .2s,box-shadow .2s}
@@ -1157,6 +1171,7 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
 @media(prefers-reduced-motion:reduce){html.theme-transition *,html.theme-transition *:before,html.theme-transition *:after{transition-duration:0s!important}}
 @media(max-width:900px){.weekly-chart-wrap{height:132px}}
 @media(max-width:760px){.weekly-chart-wrap{height:126px}}
+@media(prefers-reduced-motion:reduce){.weekly-hover-card,.weekly-chart rect[data-bar]{transition:none!important}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .study-block-config>[data-study-block-field],html:not([data-motion="full"]) .bar-value{transition:none!important}}
 
 </style>
@@ -1310,6 +1325,10 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
           <div class="weekly-chart-wrap" aria-label="Daily focus time in minutes, for the last seven days">
             <div class="weekly-y-axis" id="weeklyYAxis" aria-hidden="true"></div>
             <div class="weekly-chart" id="weeklyChart" role="img" aria-label="Daily study time over the last seven days"></div>
+            <div class="weekly-hover-card" id="weeklyHoverCard" role="tooltip" aria-hidden="true">
+              <div class="weekly-hover-head"><span class="weekly-hover-date" id="weeklyHoverDate"></span><span class="weekly-hover-total" id="weeklyHoverTotal"></span></div>
+              <div class="weekly-hover-subjects" id="weeklyHoverSubjects"></div>
+            </div>
           </div>
         </aside>
       </div>
@@ -2085,6 +2104,8 @@ function renderCalendarDetails(animate=false){
 function renderWeekly(){
   const chart=$("weeklyChart");
   if(!chart)return;
+  const hoverCard=$("weeklyHoverCard");
+  hoverCard.classList.remove("is-visible");hoverCard.setAttribute("aria-hidden","true");
   const days=[];
   const now=new Date();
   for(let i=6;i>=0;i--){
@@ -2114,11 +2135,47 @@ function renderWeekly(){
   days.forEach((day,index)=>{
     const x=index*100+27,barHeight=day.minutes?Math.max(5,day.minutes/chartMaximum*plotHeight):3;
     const rect=document.createElementNS(ns,"rect");rect.setAttribute("x",String(x));rect.setAttribute("y",String(plotBottom-barHeight));rect.setAttribute("width","46");rect.setAttribute("height",String(barHeight));rect.setAttribute("rx","4");
+    rect.dataset.bar=day.key;
     rect.setAttribute("fill",day.minutes?(day.key===todayKey()?"#527761":"#668372"):(dark?"#303a32":"#e8efea"));
+    const showStats=()=>showWeeklyDayStats(day);
+    rect.addEventListener("pointerenter",showStats);rect.addEventListener("focus",showStats);
+    rect.addEventListener("pointerleave",()=>{hoverCard.classList.remove("is-visible");hoverCard.setAttribute("aria-hidden","true");});
+    rect.addEventListener("blur",()=>{hoverCard.classList.remove("is-visible");hoverCard.setAttribute("aria-hidden","true");});
     const title=document.createElementNS(ns,"title");title.textContent=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);rect.appendChild(title);svg.appendChild(rect);
     const label=document.createElementNS(ns,"text");label.setAttribute("x",String(x+23));label.setAttribute("y","148");label.setAttribute("text-anchor","middle");label.setAttribute("font-family","monospace");label.setAttribute("font-size","9");label.setAttribute("fill",labelColor);label.textContent=day.date.toLocaleDateString("en-MY",{weekday:"narrow"});svg.appendChild(label);
   });
   chart.replaceChildren(svg);
+}
+
+function showWeeklyDayStats(day){
+  const groups=new Map();
+  const add=(id,minutes,count=0)=>{
+    if(minutes<=0&&count<=0)return;
+    const subject=subjectById(id),key=subject?subject.id:"unassigned";
+    const entry=groups.get(key)||{name:subject?.name||"Unassigned",color:subject?.color||"#87948c",minutes:0,count:0};
+    entry.minutes+=minutes;entry.count+=count;groups.set(key,entry);
+  };
+  const sessions=state.sessions.filter(session=>session.date===day.key&&session.mode==="focus");
+  sessions.forEach(session=>add(session.subjectId,Math.max(0,Number(session.durationMinutes)||0),1));
+  const legacyMinutes=Math.max(0,Number(state.legacyLogs[day.key])||0);
+  if(legacyMinutes)add("",legacyMinutes,Math.max(0,Math.floor(Number(state.completedByDay[day.key])||legacyMinutes/25)));
+  let count=getDaySessions(day.key);
+  if(day.key===todayKey()&&state.timer.mode==="focus"&&state.timer.startedAt){
+    const liveMinutes=Math.floor(currentFocusElapsedSeconds()/60);
+    if(liveMinutes>0){add(state.timer.subjectId,liveMinutes,1);count+=1;}
+  }
+  $("weeklyHoverDate").textContent=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"});
+  $("weeklyHoverTotal").textContent=formatMinutes(day.minutes)+" · "+count+" "+(count===1?"session":"sessions");
+  const subjects=$("weeklyHoverSubjects");subjects.replaceChildren();
+  const entries=Array.from(groups.values());
+  if(entries.length===0){subjects.appendChild(el("div","weekly-hover-empty","No subject time recorded"));}
+  entries.forEach(entry=>{
+    const item=el("div","weekly-hover-subject");item.style.setProperty("--subject-color",entry.color);
+    const dot=el("i","weekly-hover-subject-dot"),name=el("span","weekly-hover-subject-name",entry.name),time=el("span","weekly-hover-subject-time",formatMinutes(entry.minutes));
+    const meta=el("span","weekly-hover-subject-meta",entry.count+" "+(entry.count===1?"session":"sessions"));
+    item.append(dot,name,time,meta);subjects.appendChild(item);
+  });
+  const card=$("weeklyHoverCard");card.classList.add("is-visible");card.setAttribute("aria-hidden","false");
 }
 
 function currentFocusElapsedSeconds(){
