@@ -1,6 +1,6 @@
 [package]
 name = "plutonius"
-version = "1.1.1"
+version = "1.1.2"
 description = "Plutonius desktop study dashboard"
 authors = ["Plutonius"]
 edition = "2021"
