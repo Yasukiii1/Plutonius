@@ -90,7 +90,7 @@ button,input,select{min-width:0}
 .field-select:disabled{opacity:.58}
 .focus-config-note{margin:0;color:#7e8c84;font-size:11px;line-height:1.45;text-align:center}
 .focus-config-note:before{display:none}
-.focus-config-single{max-width:320px;width:100%;justify-self:center;align-self:center;gap:12px;padding:16px}.study-block-config.no-study-blocks{grid-template-columns:1fr;max-width:320px}.study-block-config.no-study-blocks>[data-study-block-field]{display:none}
+.focus-config-single{max-width:320px;width:100%;justify-self:center;align-self:center;gap:12px;padding:16px}.study-block-config.no-study-blocks{grid-template-columns:1fr;max-width:320px;gap:0}.study-block-config>[data-study-block-field]{max-height:140px;overflow:hidden;opacity:1;transform:translateY(0);transition:max-height .34s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .34s cubic-bezier(.22,1,.36,1)}.study-block-config.no-study-blocks>[data-study-block-field]{max-height:0;opacity:0;transform:translateY(-7px);pointer-events:none}
 .focus-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#75847b;font:9px var(--mono)}
 .focus-progress{height:4px;margin-top:9px;overflow:hidden;border-radius:20px;background:#e5ece7}
 .focus-progress span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#a9bdae,#617f6e);transition:width .3s linear}
@@ -202,11 +202,16 @@ button,input,select{min-width:0}
 .weekly-panel h3{margin:0;color:#45574c;font:500 19px var(--serif)}
 .weekly-panel p{margin:4px 0 14px;color:#829087;font-size:9px}
 .weekly-total{color:#4b6253;font:500 23px var(--serif)}
-.weekly-chart{height:142px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:7px;padding-top:7px}
-.bar-column{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
-.bar-value{width:100%;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#9db4a4,#668372)}
+.weekly-chart-wrap{display:grid;grid-template-columns:29px minmax(0,1fr);align-items:stretch;gap:7px;height:150px;margin-top:8px}
+.weekly-y-axis{height:calc(100% - 19px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:3px;color:#87948c;font:8px/1 var(--mono);font-variant-numeric:tabular-nums}
+.weekly-chart{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:0;isolation:isolate}
+.weekly-chart:before{content:"";position:absolute;z-index:-1;inset:0 0 19px;background:repeating-linear-gradient(to bottom,#dce5df 0 1px,transparent 1px 25%);pointer-events:none}
+.bar-column{height:100%;display:grid;grid-template-rows:minmax(0,1fr) 19px;gap:0;min-width:0}
+.bar-plot{position:relative;min-height:0}
+.bar-value{position:absolute;right:10%;bottom:0;left:10%;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fac96,#587761);box-shadow:0 2px 6px rgba(63,101,75,.12);transition:height .42s cubic-bezier(.22,1,.36,1),filter .2s,box-shadow .2s}
+.bar-value:hover{filter:saturate(1.15) brightness(1.04);box-shadow:0 3px 9px rgba(63,101,75,.2)}
 .bar-value.zero{background:#e8efea}
-.bar-label{color:#87948c;font:9px var(--mono)}
+.bar-label{align-self:center;color:#718078;font:9px var(--mono);text-align:center}
 footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:#8b9790;font-size:9px}
 footer span:last-child{font:9px var(--mono);letter-spacing:.06em}
 .dialog{width:min(450px,calc(100% - 30px));max-width:450px;max-height:calc(100vh - 48px);overflow:hidden;padding:0;border:1px solid #d9e3dc;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px rgba(38,55,44,.2)}
@@ -1112,6 +1117,26 @@ html[data-theme="dark"] .timer-ring-track{stroke:#34483a}
 html[data-theme="dark"] .timer-ring-progress{stroke:#99c5a2}
 html[data-theme="dark"] .timer-ring-marker{fill:#99c5a2}
 html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
+/* Weekly chart scales, grid and labels */
+.weekly-chart-wrap{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:stretch;gap:8px;height:152px;margin-top:8px}
+.weekly-y-axis{height:calc(100% - 20px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:2px;color:#75847b;font:8px/1 var(--mono);font-variant-numeric:tabular-nums}
+.weekly-chart{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:0;isolation:isolate;overflow:visible}
+.weekly-chart:before{content:"";position:absolute;z-index:-1;inset:0 0 20px;background:repeating-linear-gradient(to bottom,#dce5df 0 1px,transparent 1px calc(33.333%));pointer-events:none}
+.bar-column{height:100%;display:grid;grid-template-rows:minmax(0,1fr) 20px;gap:0;min-width:0}
+.bar-plot{position:relative;min-height:0}
+.bar-value{position:absolute;right:10%;bottom:0;left:10%;width:auto;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fac96,#587761);box-shadow:0 2px 6px rgba(63,101,75,.12);transition:height .42s cubic-bezier(.22,1,.36,1),filter .2s,box-shadow .2s}
+.bar-value.zero{background:#e8efea}
+.bar-label{align-self:center;color:#718078;font:9px var(--mono);text-align:center}
+.study-block-config{transition:gap .32s cubic-bezier(.22,1,.36,1),padding .32s cubic-bezier(.22,1,.36,1)}
+.study-block-config>[data-study-block-field]{max-height:140px;overflow:hidden;opacity:1;transform:translateY(0);transition:max-height .34s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .34s cubic-bezier(.22,1,.36,1)}
+.study-block-config.no-study-blocks{gap:0}
+.study-block-config.no-study-blocks>[data-study-block-field]{max-height:0;opacity:0;transform:translateY(-7px);pointer-events:none}
+html[data-theme="dark"] .weekly-chart:before{background-image:repeating-linear-gradient(to bottom,#37443a 0 1px,transparent 1px calc(33.333%))}
+html[data-theme="dark"] .weekly-y-axis,html[data-theme="dark"] .bar-label{color:#a7b5aa}
+html[data-theme="dark"] .bar-value.zero{background:#303a32}
+@media(max-width:900px){.weekly-chart-wrap{height:132px}}
+@media(max-width:760px){.weekly-chart-wrap{height:126px}}
+@media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .study-block-config>[data-study-block-field],html:not([data-motion="full"]) .bar-value{transition:none!important}}
 
 </style>
 </head>
@@ -1261,7 +1286,10 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
           <h3>This week</h3>
           <p>Daily focus time · last seven days</p>
           <div class="weekly-total" id="weeklyTotal">0m</div>
-          <div class="weekly-chart" id="weeklyChart" aria-label="Daily study time over the last seven days"></div>
+          <div class="weekly-chart-wrap" aria-label="Daily focus time in minutes, for the last seven days">
+            <div class="weekly-y-axis" id="weeklyYAxis" aria-hidden="true"></div>
+            <div class="weekly-chart" id="weeklyChart" role="img" aria-label="Daily study time over the last seven days"></div>
+          </div>
         </aside>
       </div>
     </section>
@@ -2031,8 +2059,15 @@ function renderWeekly(){
     days.push({date,key,minutes:getDayMinutes(key)});
   }
   const maximum=Math.max(30,...days.map(day=>day.minutes));
+  const rawStep=maximum/3,power=Math.pow(10,Math.floor(Math.log10(rawStep))),fraction=rawStep/power;
+  const step=(fraction<=1?1:fraction<=2?2:fraction<=2.5?2.5:fraction<=5?5:10)*power;
+  const chartMaximum=step*3;
   const total=days.reduce((sum,day)=>sum+day.minutes,0);
   Motion.count($("weeklyTotal"),total,formatMinutes,360);
+  const axis=$("weeklyYAxis");axis.replaceChildren();
+  const axisLabel=value=>value===0?"0m":value<60?Math.round(value)+"m":(Math.round(value/6)/10)+"h";
+  for(let tick=3;tick>=0;tick--)axis.appendChild(el("span","",axisLabel(step*tick)));
+  chart.setAttribute("aria-label","Daily focus time over the last seven days, in minutes. Scale from zero to "+axisLabel(chartMaximum)+". "+days.map(day=>day.date.toLocaleDateString("en-MY",{weekday:"long"})+": "+formatMinutes(day.minutes)).join("; "));
   let columns=Array.from(chart.querySelectorAll(".bar-column"));
   const firstRender=columns.length!==7;
   if(firstRender){
@@ -2040,18 +2075,19 @@ function renderWeekly(){
     columns=days.map(day=>{
       const column=el("div","bar-column");
       const bar=el("div","bar-value"+(day.minutes===0?" zero":""));
+      const plot=el("div","bar-plot");plot.appendChild(bar);
       bar.style.height="0%";
       const label=day.date.toLocaleDateString("en-MY",{weekday:"narrow"});
       bar.title=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);
-      bar.setAttribute("aria-label",bar.title);
+      bar.setAttribute("aria-hidden","true");
       if(day.key===todayKey())bar.style.background="linear-gradient(180deg,#8eaa98,#527761)";
-      column.append(bar,el("span","bar-label",label));
+      column.append(plot,el("span","bar-label",label));
       chart.appendChild(column);
       return column;
     });
     requestAnimationFrame(()=>days.forEach((day,index)=>{
       const bar=columns[index].querySelector(".bar-value");
-      if(bar)bar.style.height=Math.max(3,Math.round(day.minutes/maximum*100))+"%";
+      if(bar)bar.style.height=Math.max(3,Math.round(day.minutes/chartMaximum*100))+"%";
     }));
     Motion.stagger(columns,{delay:55,stagger:30,duration:300,y:8});
     return;
@@ -2060,9 +2096,8 @@ function renderWeekly(){
     const column=columns[index],bar=column.querySelector(".bar-value");
     if(!bar)return;
     bar.classList.toggle("zero",day.minutes===0);
-    bar.style.height=Math.max(3,Math.round(day.minutes/maximum*100))+"%";
+    bar.style.height=Math.max(3,Math.round(day.minutes/chartMaximum*100))+"%";
     bar.title=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);
-    bar.setAttribute("aria-label",bar.title);
     bar.style.background=day.key===todayKey()?"linear-gradient(180deg,#8eaa98,#527761)":"";
   });
 }
