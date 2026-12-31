@@ -101,6 +101,8 @@ button,input,select{min-width:0}
 .schedule-toolbar{display:flex;align-items:center;gap:6px}.schedule-toolbar .inline-action{width:31px;height:31px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:17px;line-height:1}
 .schedule-date{width:132px;min-height:31px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:#67786e;font:9px var(--mono)}
 .schedule-list{display:grid}
+.schedule-add-button{justify-self:center;margin:10px 0 2px;padding:7px 12px;border:1px solid #d6e1d9;border-radius:8px;background:#f2f6f3;color:#637b6b;font-size:10px;font-weight:650;transition:background .16s,border-color .16s,transform .16s}
+.schedule-add-button:hover{border-color:#bdcfc2;background:#eaf1ec;transform:translateY(-1px)}
 .empty-state{padding:14px 8px;border-top:1px solid #e8eeea;text-align:center}.empty-add{width:58px;height:58px;margin:0 auto;display:grid;place-items:center;border:1px solid #dce5df;border-radius:16px;background:#f1f5f2;color:#718b79;font-size:34px;line-height:1;transition:background .16s,border-color .16s,transform .16s}.empty-add:hover{background:#eaf1ec;border-color:#bdcfc2;transform:translateY(-1px)}
 .empty-symbol{width:35px;height:35px;margin:0 auto 8px;display:grid;place-items:center;border:1px solid #e0e8e2;border-radius:11px;background:#f1f5f2;color:#82978a}
 .empty-symbol svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -242,6 +244,11 @@ footer span:last-child{font:9px var(--mono);letter-spacing:.06em}
 .form-field.full{grid-column:1/-1}
 .form-field label{color:#718078;font-size:9px;font-weight:700}
 .form-field input,.form-field select{width:100%;min-height:37px;padding:8px 10px;border:1px solid #dce5df;border-radius:8px;background:var(--surface);color:#46584c;font-size:10px}
+.form-field textarea{width:100%;min-height:54px;max-height:90px;resize:vertical;padding:8px 10px;border:1px solid #dce5df;border-radius:8px;background:var(--surface);color:#46584c;font:10px/1.45 var(--sans);transition:border-color .16s,box-shadow .16s}
+.form-field textarea:focus{border-color:#91aa9a;box-shadow:0 0 0 3px rgba(145,170,154,.16);outline:0}
+.form-field textarea::placeholder{color:#9aa69e}
+.section-clock{color:#849188;font:9px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.schedule-description{display:block;margin-top:3px;overflow:hidden;color:#829087;font-size:9px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 .form-help{color:#8b9790;font-size:9px}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .toast{position:fixed;z-index:100;right:22px;bottom:22px;max-width:min(360px,calc(100vw - 32px));padding:11px 14px;border:1px solid #cad8ce;border-radius:10px;background:var(--surface);color:#4c6253;box-shadow:0 12px 36px rgba(40,57,46,.16);font-size:11px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}
@@ -642,13 +649,13 @@ footer span:last-child{font-size:10px}
 }
 .timer-ring-track{
   fill:none;
-  stroke:#e0e9e2;
-  stroke-width:4.5;
+  stroke:#c9d8cd;
+  stroke-width:6.5;
 }
 .timer-ring-progress{
   fill:none;
-  stroke:var(--orbit-accent);
-  stroke-width:5;
+  stroke:color-mix(in srgb,var(--orbit-accent) 88%,#3e5d48);
+  stroke-width:7;
   stroke-linecap:round;
   stroke-dasharray:703.717;
   stroke-dashoffset:703.717;
@@ -721,6 +728,15 @@ footer span:last-child{font-size:10px}
 }
 .study-block-config .config-label{margin-bottom:7px}
 .study-block-config .field-select{min-height:44px}
+.study-block-select-wrap{position:relative;min-width:0}
+.study-block-select-wrap .field-select{padding-right:76px}
+.study-block-time{position:absolute;top:50%;right:29px;max-width:48px;overflow:hidden;transform:translateY(-50%);color:#7e8c84;font:9px var(--mono);font-variant-numeric:tabular-nums;pointer-events:none;text-overflow:ellipsis;white-space:nowrap}
+.study-block-select-wrap:has(select:disabled){opacity:.7}
+.block-details-dialog{width:min(390px,calc(100% - 30px))}
+.block-details-dialog .dialog-inner{padding:21px}
+.block-details-fields{display:grid;gap:12px}
+.block-details-fields .form-field textarea{min-height:72px;max-height:120px}
+.block-details-dialog .dialog-actions{margin-top:17px}
 .subject-card.is-current{
   outline:2px solid color-mix(in srgb,var(--subject-color) 66%,#ffffff);
   outline-offset:1px;
@@ -1078,7 +1094,7 @@ button:disabled{transform:none!important;filter:none!important}
       <div class="primary-column">
         <section class="focus-panel" id="focus" aria-label="Pomodoro focus timer">
           <div class="focus-head">
-            <div class="section-kicker"><span class="kicker-dot"></span> FOCUS STUDIO <span id="timerStatus" class="mono-label">READY</span></div>
+            <div class="section-kicker"><span class="kicker-dot"></span> FOCUS STUDIO <span id="timerStatus" class="mono-label">READY</span><span class="section-clock-separator" aria-hidden="true">·</span><time class="section-clock" id="localClock" aria-label="Current local time">--:--</time></div>
             <div class="mode-switch" role="group" aria-label="Timer mode">
               <button class="mode-button active" id="focusMode" type="button" aria-pressed="true">Focus <span>25 min</span></button>
               <button class="mode-button" id="breakMode" type="button" aria-pressed="false">Rest <span>5 min</span></button>
@@ -1108,7 +1124,10 @@ button:disabled{transform:none!important;filter:none!important}
               </div>
               <div data-study-block-field>
                 <label class="config-label" for="focusStudyBlock">STUDY BLOCK</label>
-                <select class="field-select" id="focusStudyBlock" aria-label="Choose a planned study block"></select>
+                <div class="study-block-select-wrap" id="focusStudyBlockWrap">
+                  <select class="field-select" id="focusStudyBlock" aria-label="Choose a planned study block"></select>
+                  <time class="study-block-time" id="focusStudyBlockTime" aria-label="Study block start time"></time>
+                </div>
               </div>
             </div>
           </div>
@@ -1202,12 +1221,25 @@ button:disabled{transform:none!important;filter:none!important}
     <input type="hidden" id="scheduleId">
     <div class="form-grid">
       <div class="form-field full"><label for="scheduleTitle">WHAT WILL YOU WORK ON?</label><input id="scheduleTitle" type="text" maxlength="80" placeholder="e.g. Review chemical bonding" required></div>
+      <div class="form-field full"><label for="scheduleDescription">DESCRIPTION</label><textarea id="scheduleDescription" maxlength="220" rows="2" placeholder="Add a short note (optional)"></textarea></div>
       <div class="form-field"><label for="scheduleSubject">SUBJECT</label><select id="scheduleSubject"></select></div>
       <div class="form-field"><label for="scheduleDuration">DURATION</label><select id="scheduleDuration"><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
       <div class="form-field"><label for="scheduleDay">DATE</label><input id="scheduleDay" type="date" required></div>
       <div class="form-field"><label for="scheduleTime">START TIME</label><input id="scheduleTime" type="time" required></div>
     </div>
     <div class="dialog-actions"><button class="secondary-button" type="button" data-close="scheduleDialog">Cancel</button><button class="primary-button" type="submit">Save block</button></div>
+  </form>
+</dialog>
+
+<dialog class="dialog block-details-dialog" id="studyBlockDetailsDialog" aria-labelledby="studyBlockDetailsHeading">
+  <form class="dialog-inner" id="studyBlockDetailsForm">
+    <div class="dialog-head"><div><div class="eyebrow">PLANNED STUDY BLOCK</div><h2 id="studyBlockDetailsHeading">Edit study block</h2><p>Update the title or add a short note.</p></div><button class="dialog-close" type="button" data-close="studyBlockDetailsDialog" aria-label="Close">×</button></div>
+    <input type="hidden" id="studyBlockDetailsId">
+    <div class="block-details-fields">
+      <div class="form-field"><label for="studyBlockDetailsTitle">WHAT WILL YOU WORK ON?</label><input id="studyBlockDetailsTitle" type="text" maxlength="80" required></div>
+      <div class="form-field"><label for="studyBlockDetailsDescription">DESCRIPTION</label><textarea id="studyBlockDetailsDescription" maxlength="220" rows="2" placeholder="Add a short note (optional)"></textarea></div>
+    </div>
+    <div class="dialog-actions"><button class="secondary-button" type="button" data-close="studyBlockDetailsDialog">Cancel</button><button class="primary-button" type="submit">Save changes</button></div>
   </form>
 </dialog>
 
@@ -1264,6 +1296,7 @@ const subjectName=id=>(subjectById(id)||{}).name||"Unassigned";
 const escapeText=value=>String(value==null?"":value);
 const formatMinutes=value=>{const n=Math.max(0,Math.round(Number(value)||0));const h=Math.floor(n/60),m=n%60;return h?(m?h+"h "+m+"m":h+"h"):m+"m"};
 const formatTime=value=>{if(!value)return"";const p=value.split(":");const d=new Date(2000,0,1,Number(p[0]),Number(p[1]));return d.toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"})};
+function paintLocalClock(){const clock=$("localClock");if(clock)clock.textContent=new Date().toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"});}
 const defaults=()=>({schemaVersion:4,goal:120,tasks:[],schedule:[],sessions:[],legacyLogs:{},completedByDay:{},timer:{mode:"focus",remainingSeconds:FOCUS_SECONDS,running:false,endsAt:null,startedAt:null,durationMinutes:25,subjectId:"math",taskId:"",scheduleId:""},selectedDate:todayKey()});
 let state=defaults();
 let timerInterval=null;
@@ -1612,28 +1645,29 @@ function renderStudyBlockSelect(){
   // Keep every planned block available, not only blocks dated today.
   // This prevents newly created/future-dated blocks from silently disappearing.
   const items=state.schedule
-    .filter(item=>!item.done||item.id===selectedId)
+    .filter(item=>(!item.done||item.id===selectedId)&&(item.subjectId||"")===(state.timer.subjectId||"math"))
     .sort((a,b)=>(String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||""))));
   if(selectedId&&!items.some(item=>item.id===selectedId))state.timer.scheduleId="";
+  if(!state.timer.scheduleId&&items.length)state.timer.scheduleId=items[0].id;
   select.replaceChildren();
   const config=select.closest(".study-block-config");
   if(config)config.classList.toggle("no-study-blocks",items.length===0);
-  const independent=el("option","","Independent focus · no block");
-  independent.value="";
-  select.appendChild(independent);
   items.forEach(item=>{
-    const date=item.date?parseDate(item.date).toLocaleDateString("en-MY",{day:"numeric",month:"short"}):"Date unset";
-    const suffix=item.done?" · completed":"";
-    const option=el("option","",date+" · "+formatTime(item.time)+" · "+item.title+suffix);
+    const option=el("option","",item.title);
     option.value=item.id;
-    option.title=date+" · "+formatTime(item.time)+" · "+subjectName(item.subjectId);
+    option.textContent=item.title;
+    option.title=item.title;
     select.appendChild(option);
   });
-  select.value=state.timer.scheduleId||"";
+  select.value=items.some(item=>item.id===state.timer.scheduleId)?state.timer.scheduleId:"";
   const selectedBlock=items.find(item=>item.id===state.timer.scheduleId);
-  select.title=selectedBlock
-    ?parseDate(selectedBlock.date).toLocaleDateString("en-MY",{weekday:"short",day:"numeric",month:"short"})+" · "+formatTime(selectedBlock.time)+" · "+subjectName(selectedBlock.subjectId)
-    :"Choose any planned block, or use independent focus.";
+  select.title=selectedBlock?selectedBlock.title:"";
+  const blockTime=$("focusStudyBlockTime");
+  if(blockTime){
+    blockTime.textContent=selectedBlock?formatTime(selectedBlock.time):"";
+    blockTime.hidden=!selectedBlock;
+    blockTime.title=selectedBlock?"Starts at "+formatTime(selectedBlock.time):"";
+  }
   select.disabled=state.timer.mode==="focus"&&!!state.timer.startedAt;
 }
 function renderSchedule(){
@@ -1652,6 +1686,7 @@ function renderSchedule(){
     const time=el("time","schedule-time",formatTime(item.time));const dot=el("i","schedule-dot");
     const copy=el("div","schedule-copy");const title=el("strong","schedule-title",item.title);const meta=el("div","schedule-meta",subjectName(item.subjectId)+" · "+item.durationMinutes+" min"+(item.done?" · Completed":""));
     copy.append(title,meta);
+    if(item.description){const description=el("small","schedule-description",item.description);copy.appendChild(description);}
     const actions=el("div","schedule-actions");
     const done=el("button","icon-button",item.done?"↶":"✓");done.type="button";done.title=item.done?"Mark as planned":"Mark as completed";done.setAttribute("aria-label",done.title);done.addEventListener("click",()=>{item.done=!item.done;saveState();renderSchedule();});
     const edit=el("button","icon-button","✎");edit.type="button";edit.title="Edit block";edit.setAttribute("aria-label","Edit "+item.title);edit.addEventListener("click",()=>{
@@ -1664,6 +1699,10 @@ function renderSchedule(){
     });
     actions.append(done,edit,del);row.append(time,dot,copy,actions);list.appendChild(row);
   });
+  const add=el("button","schedule-add-button","+ Add study block");
+  add.type="button";
+  add.addEventListener("click",()=>openScheduleDialog("",add));
+  list.appendChild(add);
   Motion.reconcile(list,previous,{stagger:28,duration:280});
 }
 function lockDialogPageScroll(){
@@ -1742,12 +1781,27 @@ function openScheduleDialog(id,source){
   $("scheduleId").value=item?item.id:"";
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
   $("scheduleTitle").value=item?item.title:"";
+  $("scheduleDescription").value=item?(item.description||""):"";
   $("scheduleSubject").value=item?(item.subjectId||""):"math";
   $("scheduleDuration").value=String(item?(item.durationMinutes||25):25);
   $("scheduleDay").value=item?item.date:($("scheduleDate").value||todayKey());
   $("scheduleTime").value=item?item.time:new Date().toTimeString().slice(0,5);
   openDialogAnimated($("scheduleDialog"),source);
   requestAnimationFrame(()=>$("scheduleTitle").focus({preventScroll:true}));
+}
+
+function openStudyBlockDetails(id,source){
+  const item=state.schedule.find(block=>block.id===id);
+  if(!item)return;
+  if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){
+    showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");
+    return;
+  }
+  $("studyBlockDetailsId").value=item.id;
+  $("studyBlockDetailsTitle").value=item.title||"";
+  $("studyBlockDetailsDescription").value=item.description||"";
+  openDialogAnimated($("studyBlockDetailsDialog"),source);
+  requestAnimationFrame(()=>$("studyBlockDetailsTitle").focus({preventScroll:true}));
 }
 
 function changeCalendarMonth(delta){
@@ -2124,6 +2178,11 @@ function bindEvents(){
     if(block)state.timer.subjectId=block.subjectId||"math";
     saveState();renderSubjects();paintTimer();
   });
+  $("focusStudyBlockWrap").addEventListener("contextmenu",event=>{
+    event.preventDefault();
+    const blockId=$("focusStudyBlock").value;
+    if(blockId)openStudyBlockDetails(blockId,$("focusStudyBlockWrap"));
+  });
   $("focusMode").addEventListener("click",()=>{if(state.timer.mode!=="focus")setTimerMode("focus");});
   $("breakMode").addEventListener("click",()=>{if(state.timer.mode!=="break")setTimerMode("break");});
   $("timerStart").addEventListener("click",startTimer);
@@ -2177,11 +2236,26 @@ function bindEvents(){
     const id=$("scheduleId").value,title=$("scheduleTitle").value.trim();
     if(!title)return;
     const old=state.schedule.find(s=>s.id===id);
-    const item={id:id||makeId(),title,subjectId:$("scheduleSubject").value,date:$("scheduleDay").value,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
+    const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:$("scheduleDay").value,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
     if(id)state.schedule=state.schedule.map(s=>s.id===id?item:s);else state.schedule.push(item);
     state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;renderSchedule();
     closeDialogAnimated($("scheduleDialog"));
     showToast(id?"Study block updated.":"Study block added.");
+  });
+  $("studyBlockDetailsForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    const id=$("studyBlockDetailsId").value;
+    const item=state.schedule.find(block=>block.id===id);
+    const title=$("studyBlockDetailsTitle").value.trim();
+    if(!item||!title)return;
+    item.title=title;
+    item.description=$("studyBlockDetailsDescription").value.trim();
+    saveState();
+    renderSchedule();
+    renderStudyBlockSelect();
+    paintTimer();
+    closeDialogAnimated($("studyBlockDetailsDialog"));
+    showToast("Study block updated.");
   });
   $("confirmDelete").addEventListener("click",confirmDeleteStudyBlock);
   document.querySelectorAll("[data-close]").forEach(button=>button.addEventListener("click",()=>closeDialogAnimated($(button.dataset.close))));
@@ -2222,6 +2296,8 @@ function closeDialogAnimated(dialog){
 function initialize(){
   loadState();
   syncMotionPreference();
+  paintLocalClock();
+  window.setInterval(paintLocalClock,15000);
   populateSubjectSelects();
   updateDateLabels();
   $("scheduleDate").value=state.selectedDate||todayKey();
