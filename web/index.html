@@ -205,13 +205,18 @@ button,input,select{min-width:0}
 .weekly-chart-wrap{display:grid;grid-template-columns:29px minmax(0,1fr);align-items:stretch;gap:7px;height:150px;margin-top:8px}
 .weekly-y-axis{height:calc(100% - 19px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:3px;color:#87948c;font:8px/1 var(--mono);font-variant-numeric:tabular-nums}
 .weekly-chart{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:0;isolation:isolate}
-.weekly-chart:before{content:"";position:absolute;z-index:-1;inset:0 0 19px;background:repeating-linear-gradient(to bottom,#dce5df 0 1px,transparent 1px 25%);pointer-events:none}
+.weekly-gridlines{position:absolute;z-index:2;inset:0 0 20px;pointer-events:none}
+.weekly-gridlines span{position:absolute;right:0;left:0;border-top:1px solid #d6e0d9}
+.weekly-gridlines span:nth-child(1){top:0}
+.weekly-gridlines span:nth-child(2){top:33.3333%}
+.weekly-gridlines span:nth-child(3){top:66.6667%}
+.weekly-gridlines span:nth-child(4){bottom:0}
 .bar-column{height:100%;display:grid;grid-template-rows:minmax(0,1fr) 19px;gap:0;min-width:0}
 .bar-plot{position:relative;min-height:0}
 .bar-value{position:absolute;right:10%;bottom:0;left:10%;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fac96,#587761);box-shadow:0 2px 6px rgba(63,101,75,.12);transition:height .42s cubic-bezier(.22,1,.36,1),filter .2s,box-shadow .2s}
 .bar-value:hover{filter:saturate(1.15) brightness(1.04);box-shadow:0 3px 9px rgba(63,101,75,.2)}
 .bar-value.zero{background:#e8efea}
-.bar-label{align-self:center;color:#718078;font:9px var(--mono);text-align:center}
+.bar-label{height:20px;flex:0 0 20px;align-self:center;color:#718078;font:9px var(--mono);text-align:center}
 footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:#8b9790;font-size:9px}
 footer span:last-child{font:9px var(--mono);letter-spacing:.06em}
 .dialog{width:min(450px,calc(100% - 30px));max-width:450px;max-height:calc(100vh - 48px);overflow:hidden;padding:0;border:1px solid #d9e3dc;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px rgba(38,55,44,.2)}
@@ -1120,10 +1125,10 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
 /* Weekly chart scales, grid and labels */
 .weekly-chart-wrap{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:stretch;gap:8px;height:152px;margin-top:8px}
 .weekly-y-axis{height:calc(100% - 20px);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:2px;color:#75847b;font:8px/1 var(--mono);font-variant-numeric:tabular-nums}
-.weekly-chart{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;padding:0;isolation:isolate;overflow:visible}
-.weekly-chart:before{content:"";position:absolute;z-index:-1;inset:0 0 20px;background:repeating-linear-gradient(to bottom,#dce5df 0 1px,transparent 1px calc(33.333%));pointer-events:none}
-.bar-column{height:100%;display:grid;grid-template-rows:minmax(0,1fr) 20px;gap:0;min-width:0}
-.bar-plot{position:relative;min-height:0}
+.weekly-chart{position:relative;height:100%;display:flex;align-items:stretch;gap:7px;padding:0;isolation:isolate;overflow:visible}
+.weekly-chart svg{display:block;width:100%;height:100%;overflow:visible}
+.bar-column{position:relative;z-index:1;flex:1 1 0;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0}
+.bar-plot{position:relative;flex:1 1 auto;min-height:0}
 .bar-value{position:absolute;right:10%;bottom:0;left:10%;width:auto;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#8fac96,#587761);box-shadow:0 2px 6px rgba(63,101,75,.12);transition:height .42s cubic-bezier(.22,1,.36,1),filter .2s,box-shadow .2s}
 .bar-value.zero{background:#e8efea}
 .bar-label{align-self:center;color:#718078;font:9px var(--mono);text-align:center}
@@ -1131,14 +1136,12 @@ html[data-theme="dark"] .focus-panel:after{background:#7fa88a}
 .study-block-config>[data-study-block-field]{max-height:140px;overflow:hidden;opacity:1;transform:translateY(0);transition:max-height .34s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .34s cubic-bezier(.22,1,.36,1)}
 .study-block-config.no-study-blocks{gap:0}
 .study-block-config.no-study-blocks>[data-study-block-field]{max-height:0;opacity:0;transform:translateY(-7px);pointer-events:none}
-html[data-theme="dark"] .weekly-chart:before{background-image:repeating-linear-gradient(to bottom,#37443a 0 1px,transparent 1px calc(33.333%))}
 html[data-theme="dark"] .weekly-y-axis,html[data-theme="dark"] .bar-label{color:#a7b5aa}
 html[data-theme="dark"] .bar-value.zero{background:#303a32}
-.weekly-chart:before{z-index:2;inset:0 0 20px;background:linear-gradient(to bottom,#d6e0d9 0 1px,transparent 1px 33%,#d6e0d9 33% calc(33% + 1px),transparent calc(33% + 1px) 66%,#d6e0d9 66% calc(66% + 1px),transparent calc(66% + 1px) calc(100% - 1px),#d6e0d9 calc(100% - 1px) 100%)}
-.bar-column{position:relative;z-index:1}
+.bar-column{position:relative;z-index:1;flex:1 1 0}
 .bar-label{position:relative;z-index:3}
 .bar-value{z-index:1}
-html[data-theme="dark"] .weekly-chart:before{background:linear-gradient(to bottom,#58655a 0 1px,transparent 1px 33%,#58655a 33% calc(33% + 1px),transparent calc(33% + 1px) 66%,#58655a 66% calc(66% + 1px),transparent calc(66% + 1px) calc(100% - 1px),#58655a calc(100% - 1px) 100%)}
+html[data-theme="dark"] .weekly-gridlines span{border-color:#58655a}
 html[data-theme="dark"] .goal-card{background:#595959;color:#ededed;border-color:#6a6a6a}
 html[data-theme="dark"] .goal-card .goal-head,html[data-theme="dark"] .goal-card .goal-summary,html[data-theme="dark"] .goal-card .goal-meta,html[data-theme="dark"] .goal-card .goal-current,html[data-theme="dark"] .goal-card .goal-target,html[data-theme="dark"] .goal-card .goal-percent{color:#ededed}
 html[data-theme="dark"] .goal-card .goal-track{background:#6a6a6a}
@@ -1149,7 +1152,8 @@ html[data-theme="dark"] .activity-day-summary *,html[data-theme="dark"] .subject
 html[data-theme="dark"] .calendar-day{background:#353c37;color:#d4ddd6;border-color:#414a43}
 html[data-theme="dark"] .calendar-day.has-activity{background:#405447;color:#e4eee6}
 html[data-theme="dark"] .calendar-day.selected{outline-color:#a1c2a7}
-html.theme-transition,html.theme-transition body,html.theme-transition .main,html.theme-transition .topbar,html.theme-transition .intro,html.theme-transition .metrics,html.theme-transition .dashboard-grid,html.theme-transition .panel,html.theme-transition .metric,html.theme-transition .metric-icon,html.theme-transition .intro-note,html.theme-transition .note-mark,html.theme-transition .focus-config,html.theme-transition .focus-panel,html.theme-transition .goal-card,html.theme-transition .schedule-panel,html.theme-transition .field-select,html.theme-transition .field-input,html.theme-transition input,html.theme-transition textarea,html.theme-transition button,html.theme-transition .calendar-day,html.theme-transition .activity-day-summary,html.theme-transition .dialog,html.theme-transition .subject-card{transition:background .34s ease,color .34s ease,border-color .34s ease,box-shadow .34s ease,outline-color .34s ease}
+html.theme-transition *,html.theme-transition *::before,html.theme-transition *::after{transition-property:background-color,color,border-color,box-shadow,fill,stroke,outline-color!important;transition-duration:.42s!important;transition-timing-function:cubic-bezier(.22,1,.36,1)!important}
+html::view-transition-old(root),html::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
 @media(prefers-reduced-motion:reduce){html.theme-transition *,html.theme-transition *:before,html.theme-transition *:after{transition-duration:0s!important}}
 @media(max-width:900px){.weekly-chart-wrap{height:132px}}
 @media(max-width:760px){.weekly-chart-wrap{height:126px}}
@@ -1634,11 +1638,20 @@ function syncTheme(){
 }
 function toggleTheme(){
   const root=document.documentElement;
-  root.classList.add("theme-transition");
-  themePreference=themePreference==="dark"?"light":"dark";
-  try{localStorage.setItem("study-orbit-theme",themePreference);}catch{showToast("Could not save the theme preference.");}
-  syncTheme();Motion.pulse($("themeToggle"),{duration:260,scale:1.08});
-  clearTimeout(themeTransitionTimer);themeTransitionTimer=window.setTimeout(()=>root.classList.remove("theme-transition"),420);
+  const change=()=>{
+    themePreference=themePreference==="dark"?"light":"dark";
+    try{localStorage.setItem("study-orbit-theme",themePreference);}catch{showToast("Could not save the theme preference.");}
+    syncTheme();
+  };
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){change();return;}
+  if(typeof document.startViewTransition==="function"){
+    document.startViewTransition(change);
+  }else{
+    root.classList.add("theme-transition");
+    change();
+    clearTimeout(themeTransitionTimer);themeTransitionTimer=window.setTimeout(()=>root.classList.remove("theme-transition"),460);
+  }
+  Motion.pulse($("themeToggle"),{duration:320,scale:1.08});
 }
 
 function normalizeSubject(name){
@@ -2089,38 +2102,23 @@ function renderWeekly(){
   const axisLabel=value=>value===0?"0m":value<60?Math.round(value)+"m":(Math.round(value/6)/10)+"h";
   for(let tick=3;tick>=0;tick--)axis.appendChild(el("span","",axisLabel(step*tick)));
   chart.setAttribute("aria-label","Daily focus time over the last seven days, in minutes. Scale from zero to "+axisLabel(chartMaximum)+". "+days.map(day=>day.date.toLocaleDateString("en-MY",{weekday:"long"})+": "+formatMinutes(day.minutes)).join("; "));
-  let columns=Array.from(chart.querySelectorAll(".bar-column"));
-  const firstRender=columns.length!==7;
-  if(firstRender){
-    chart.replaceChildren();
-    columns=days.map(day=>{
-      const column=el("div","bar-column");
-      const bar=el("div","bar-value"+(day.minutes===0?" zero":""));
-      const plot=el("div","bar-plot");plot.appendChild(bar);
-      bar.style.height="0%";
-      const label=day.date.toLocaleDateString("en-MY",{weekday:"narrow"});
-      bar.title=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);
-      bar.setAttribute("aria-hidden","true");
-      if(day.key===todayKey())bar.style.background="linear-gradient(180deg,#8eaa98,#527761)";
-      column.append(plot,el("span","bar-label",label));
-      chart.appendChild(column);
-      return column;
-    });
-    requestAnimationFrame(()=>days.forEach((day,index)=>{
-      const bar=columns[index].querySelector(".bar-value");
-      if(bar)bar.style.height=Math.max(3,Math.round(day.minutes/chartMaximum*100))+"%";
-    }));
-    Motion.stagger(columns,{delay:55,stagger:30,duration:300,y:8});
-    return;
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 700 152");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-hidden","true");
+  const dark=document.documentElement.dataset.theme==="dark",lineColor=dark?"#58655a":"#d6e0d9",labelColor=dark?"#a7b5aa":"#718078";
+  const plotBottom=130,plotTop=4,plotHeight=plotBottom-plotTop;
+  for(let tick=0;tick<4;tick++){
+    const y=plotTop+plotHeight*tick/3,line=document.createElementNS(ns,"line");
+    line.setAttribute("x1","0");line.setAttribute("x2","700");line.setAttribute("y1",String(y));line.setAttribute("y2",String(y));
+    line.setAttribute("stroke",lineColor);line.setAttribute("stroke-width","1");svg.appendChild(line);
   }
   days.forEach((day,index)=>{
-    const column=columns[index],bar=column.querySelector(".bar-value");
-    if(!bar)return;
-    bar.classList.toggle("zero",day.minutes===0);
-    bar.style.height=Math.max(3,Math.round(day.minutes/chartMaximum*100))+"%";
-    bar.title=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);
-    bar.style.background=day.key===todayKey()?"linear-gradient(180deg,#8eaa98,#527761)":"";
+    const x=index*100+27,barHeight=day.minutes?Math.max(5,day.minutes/chartMaximum*plotHeight):3;
+    const rect=document.createElementNS(ns,"rect");rect.setAttribute("x",String(x));rect.setAttribute("y",String(plotBottom-barHeight));rect.setAttribute("width","46");rect.setAttribute("height",String(barHeight));rect.setAttribute("rx","4");
+    rect.setAttribute("fill",day.minutes?(day.key===todayKey()?"#527761":"#668372"):(dark?"#303a32":"#e8efea"));
+    const title=document.createElementNS(ns,"title");title.textContent=day.date.toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"short"})+" · "+formatMinutes(day.minutes);rect.appendChild(title);svg.appendChild(rect);
+    const label=document.createElementNS(ns,"text");label.setAttribute("x",String(x+23));label.setAttribute("y","148");label.setAttribute("text-anchor","middle");label.setAttribute("font-family","monospace");label.setAttribute("font-size","9");label.setAttribute("fill",labelColor);label.textContent=day.date.toLocaleDateString("en-MY",{weekday:"narrow"});svg.appendChild(label);
   });
+  chart.replaceChildren(svg);
 }
 
 function currentFocusElapsedSeconds(){
