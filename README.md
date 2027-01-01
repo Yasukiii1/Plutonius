@@ -23,6 +23,10 @@ npm.cmd install
 npm.cmd run tauri build
 ```
 
+The Windows app loads its bundled interface from `desktop/`. The GitHub Pages
+site uses `web/` independently. Desktop changes can be tested with
+`npm.cmd test`, which covers subject edits, additions, and saved selections.
+
 The Windows executable is produced at `src-tauri/target/release/plutonius.exe`. The NSIS installer is produced under `src-tauri/target/release/bundle/nsis/`.
 
 ## Data
