@@ -7,12 +7,12 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=9"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=10"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=9"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=10"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html, configure) {
   const errors = [];
@@ -380,11 +380,11 @@ test("past blocks can be created, moved and resized, and custom durations surviv
     pointer(card, "pointerdown", 100, 700);
     pointer(document, "pointermove", 100, 724);
     await new Promise(resolve => window.setTimeout(resolve, 40));
-    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-duration").textContent, "1 h 5 min");
-    assert.equal(document.querySelector(".planner-drop-preview .planner-block-duration").textContent, "1 h 5 min");
+    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-time").textContent, "9am – 10:05am");
+    assert.equal(document.querySelector(".planner-drop-preview .planner-block-time").textContent, "9am – 10:05am");
     pointer(document, "pointermove", 100, 712);
     await new Promise(resolve => window.setTimeout(resolve, 40));
-    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-duration").textContent, "55 min");
+    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-time").textContent, "9am – 9:55am");
     pointer(document, "pointerup", 100, 700);
     assert.equal(read().durationMinutes, 45);
     await new Promise(resolve => window.setTimeout(resolve, 360));
@@ -394,6 +394,27 @@ test("past blocks can be created, moved and resized, and custom durations surviv
   } finally {
     app.dom.window.close();
   }
+});
+
+test("new calendar blocks immediately show start and end times in week and day views", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    byId("plannerAdd").click();
+    byId("scheduleTitle").value = "Noon review";
+    byId("scheduleTime").value = "12:00";
+    byId("scheduleDuration").value = "60";
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    for (const mode of ["week", "day"]) {
+      document.querySelector(`[data-planner-mode="${mode}"]`).click();
+      const card = document.querySelector("#plannerGrid .planner-block");
+      assert.ok(card);
+      assert.equal(card.querySelector(".planner-block-time").textContent, "12pm – 1pm");
+    }
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
 });
 
 test("weekly blocks move between dates and past time slots remain available", () => {

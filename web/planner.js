@@ -21,20 +21,22 @@ function createDesktopPlanner(api){
     !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const ease="cubic-bezier(.22,1,.36,1)";
   const durationEffects=new WeakMap();
-  function durationText(minutes){
-    const total=Math.max(0,Math.round(Number(minutes)||0));
-    if(total<60)return total+" min";
-    const hours=Math.floor(total/60),rest=total%60;
-    return hours+" h"+(rest?" "+rest+" min":"");
+  function rangeClock(minutes){
+    const n=((Math.round(minutes)%1440)+1440)%1440,h=Math.floor(n/60),m=n%60;
+    return (h%12||12)+(m?":"+String(m).padStart(2,"0"):"")+(h<12?"am":"pm");
   }
-  function renderDuration(element,minutes,animate=false){
+  function timeMinutes(time){
+    const [h,m]=String(time||"00:00").split(":").map(Number);
+    return (h||0)*60+(m||0);
+  }
+  function rangeText(start,length){return rangeClock(start)+" – "+rangeClock(start+Number(length||0));}
+  function renderRange(element,start,length,animate=false){
     if(!element)return;
-    const unit=Number(minutes)>=60?"hours":"minutes",previous=element.dataset.unit;
-    element.dataset.unit=unit;element.textContent=durationText(minutes);
-    if(animate&&previous&&previous!==unit){
+    const hour=Math.floor((start+Number(length||0))/60),previous=element.dataset.endHour;
+    element.dataset.endHour=String(hour);element.textContent=rangeText(start,length);
+    if(animate&&previous!==undefined&&previous!==String(hour)){
       durationEffects.get(element)?.cancel();
-      const effect=play(element,[{opacity:0,transform:"translateY(4px) scale(.96)"},
-        {opacity:1,transform:"translateY(0) scale(1)"}],190);
+      const effect=play(element,[{opacity:.45,transform:"translateY(2px)"},{opacity:1,transform:"translateY(0)"}],150);
       if(effect){durationEffects.set(element,effect);effect.finished.then(()=>{
         if(durationEffects.get(element)===effect){effect.cancel();durationEffects.delete(element);}
       }).catch(()=>{});}
@@ -161,10 +163,10 @@ function createDesktopPlanner(api){
     const card=button("planner-block"+(item.done?" is-done":""),"",()=>openBlock(item.id,card));
     color(card,item);
     const meta=node("small","");
-    const duration=node("span","planner-block-duration");renderDuration(duration,item.durationMinutes);
-    meta.append(node("span","planner-block-time",formatTime(item.time)+" · "),duration);
+    const range=node("span","planner-block-time");renderRange(range,timeMinutes(item.time),item.durationMinutes);
+    meta.append(range);
     card.append(node("strong","",item.title),meta);
-    card.title=item.title+" · "+formatTime(item.time)+" · "+durationText(item.durationMinutes);
+    card.title=item.title+" · "+rangeText(timeMinutes(item.time),item.durationMinutes);
     if(!compact){
       card.append(node("small","",subjectName(item.subjectId)+(item.done?" · Completed":"")));
       if(item.description)card.append(node("p","",item.description));
@@ -386,7 +388,7 @@ function createDesktopPlanner(api){
     const dismiss=button("dialog-close","×",close);dismiss.setAttribute("aria-label","Close overlapping blocks");
     head.append(title,dismiss);inner.append(head);
     group.entries.forEach(({item})=>{
-      const row=button("planner-stack-row",item.title+" · "+formatTime(item.time)+" · "+durationText(item.durationMinutes),()=>{
+      const row=button("planner-stack-row",item.title+" · "+rangeText(timeMinutes(item.time),item.durationMinutes),()=>{
         close();openBlock(item.id,source);
       });
       color(row,item);inner.append(row);
@@ -434,10 +436,8 @@ function createDesktopPlanner(api){
       g.preview.style.width="calc("+p.width+"% - 4px)";
       g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
       g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
-      g.previewTime.textContent=clockTime(start)+" · ";
-      g.ghostTime.textContent=clockTime(start)+" · ";
-      renderDuration(g.previewDuration,length,true);
-      renderDuration(g.ghostDuration,length,true);
+      renderRange(g.previewTime,start,length,true);
+      renderRange(g.ghostTime,start,length,true);
     }
     const p=g.placement||{left:0,width:100};
     const left=r.left+r.width*p.left/100+2,width=Math.max(20,r.width*p.width/100-4);
@@ -487,11 +487,10 @@ function createDesktopPlanner(api){
       height:g.rect.height+"px",transformOrigin:"top left"});
     document.body.append(ghost);g.ghost=ghost;
     g.ghostTime=ghost.querySelector(".planner-block-time");
-    g.ghostDuration=ghost.querySelector(".planner-block-duration");
     g.preview=node("div","planner-drop-preview");g.preview.setAttribute("aria-hidden","true");
-    g.previewTime=node("span","");g.previewDuration=node("span","planner-block-duration");
-    renderDuration(g.previewDuration,g.item.durationMinutes);
-    g.preview.append(g.previewTime,g.previewDuration);
+    g.previewTime=node("span","planner-block-time");
+    renderRange(g.previewTime,g.start,g.length);
+    g.preview.append(g.previewTime);
   }
   document.addEventListener("pointermove",event=>{
     const g=gesture;if(!g||event.pointerId!==g.pointer)return;
