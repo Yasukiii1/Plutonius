@@ -139,9 +139,37 @@ const PlutoniusAchievements=(()=>{
 
 function createAchievementCollection({getState,saveState,todayKey,el,button}){
   const A=PlutoniusAchievements;
-  let category="All categories",tier="All difficulties",status="All",selected="";
-  const expanded=new Set([0]);
-  const symbols={Beginnings:"✦",Focus:"◷",Consistency:"♨",Subjects:"▤",Planning:"▦",Balance:"⚖",Social:"♧",Timing:"☼"};
+  const paths={
+    Beginnings:"M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2Z",
+    Focus:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l4 2",
+    Consistency:"M13 2c2 5 6 7 6 13a7 7 0 0 1-14 0c0-4 2-7 5-10 0 4 2 5 2 5Z",
+    Subjects:"M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3Z M12 7v14",
+    Planning:"M4 6h16v15H4Z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 17h3",
+    Balance:"M12 3v17 M6 21h12 M4 8l8-3 8 3 M4 8l-3 7h6Z M20 8l-3 7h6Z",
+    Social:"M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M2 21v-3c0-5 14-5 14 0v3 M16 5a4 4 0 0 1 0 8 M18 15c3 0 4 2 4 5",
+    Timing:"M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2"
+  };
+  const metricPaths={
+    minutes:"M6 3h12 M6 21h12 M7 3c0 5 2 6 5 9-3 3-5 4-5 9 M17 3c0 5-2 6-5 9 3 3 5 4 5 9",
+    cycles:"M20 8a8 8 0 0 0-14-3L3 8 M3 3v5h5 M4 16a8 8 0 0 0 14 3l3-3 M21 21v-5h-5",
+    dailyCycles:"M4 6h16v4H4Z M4 14h16v4H4Z",
+    longFocus:"M12 2 21 8v8l-9 6-9-6V8Z M12 7v5l4 2",
+    streak:"M13 2c2 5 6 7 6 13a7 7 0 0 1-14 0c0-4 2-7 5-10 0 4 2 5 3 5Z",
+    days:"M4 6h16v15H4Z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M13 17h3",
+    subjects:"M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3Z M12 7v14",
+    subjectMinutes:"M4 4h12v15H4Z M7 8h6 M7 11h6 M16 12l5 3v6h-5",
+    planned:"M4 6h16v15H4Z M4 10h16 M8 3v5 M16 3v5 M8 15l3 3 5-6",
+    goals:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z M12 12h.1",
+    friends:paths.Social
+  };
+  function emblem(b){
+    const mark=el("span","achievement-emblem tier-"+b.tier);
+    mark.setAttribute("aria-hidden","true");
+    const ns="http://www.w3.org/2000/svg",svg=mark.ownerDocument.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 24 24");
+    const path=mark.ownerDocument.createElementNS(ns,"path");
+    path.setAttribute("d",metricPaths[b.metric]||paths[b.category]);svg.append(path);mark.append(svg);return mark;
+  }
   function progress(){
     const state=getState(),m=A.metrics(state);
     return A.definitions.filter(b=>(m[b.metric]||0)>=b.target).map(b=>b.id);
@@ -158,56 +186,48 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
     const unlocked=new Set(isSelf?progress():(profile.achievementIds||[]));
     const section=el("section","panel friends-panel achievement-collection");
     const head=el("div","friends-section-head");
-    head.append(el("h2","panel-title","Achievement collection"),el("span","mono-label",unlocked.size+" / "+A.definitions.length+" UNLOCKED"));
+    head.append(el("h2","panel-title","Achievements"),el("span","mono-label",unlocked.size+" / "+A.definitions.length+" UNLOCKED"));
     section.append(head);
-    const body=el("div","achievement-body");
-    function draw(){
-      body.replaceChildren();
-      const list=A.definitions.filter(b=>(category==="All categories"||b.category===category)
-        &&(tier==="All difficulties"||A.tiers[b.tier]===tier)
-        &&(status==="All"||(status==="Unlocked")===unlocked.has(b.id)));
-      let grid=null,lastTier=-1;
-      list.forEach(b=>{
-        if(b.tier!==lastTier){
-          lastTier=b.tier;
-          const group=el("details","achievement-tier tier-"+b.tier);
-          group.open=expanded.has(b.tier)||tier!=="All difficulties"||category!=="All categories"||status!=="All";
-          const members=list.filter(x=>x.tier===b.tier);
-          group.append(el("summary","",A.tiers[b.tier]+" · "+members.filter(x=>unlocked.has(x.id)).length+" / "+members.length));
-          grid=el("div","achievement-grid");group.append(grid);body.append(group);
-          const groupTier=b.tier;
-          group.addEventListener("toggle",()=>{if(group.open)expanded.add(groupTier);else expanded.delete(groupTier);});
-        }
-        const earned=unlocked.has(b.id),card=button("",()=>{selected=selected===b.id?"":b.id;draw();},"achievement-card tier-"+b.tier+(earned?" earned":" locked"));
-        card.setAttribute("aria-expanded",String(selected===b.id));
-        card.append(el("span","achievement-emblem",symbols[b.category]),el("strong","",b.name),
-          el("small","",A.tiers[b.tier]+" · "+b.category));
-        if(m&&!earned){
-          const bar=el("span","achievement-progress"),fill=el("span");
-          fill.style.width=Math.min(100,(m[b.metric]||0)/b.target*100)+"%";bar.append(fill);card.append(bar);
-        }
-        grid.append(card);
-      });
-      if(!list.length)body.append(el("p","panel-subtitle","No achievements match these filters."));
-      const b=A.definitions.find(x=>x.id===selected);
-      if(b&&list.includes(b)){
-        const detail=el("div","achievement-detail tier-"+b.tier);
-        detail.append(el("strong","",b.name),el("p","",b.description),
-          el("small","",unlocked.has(b.id)?("Unlocked"+(isSelf&&state.achievementDates?.[b.id]?" · "+state.achievementDates[b.id]:"")):
-            m?"Progress: "+Math.min(m[b.metric]||0,b.target)+" / "+b.target:"Locked"));
-        body.prepend(detail);
+    const grid=el("div","achievement-grid");
+    const dialog=el("dialog","achievement-popover");
+    function close(){
+      if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");
+    }
+    function show(b,trigger){
+      const earned=unlocked.has(b.id);
+      dialog.className="achievement-popover tier-"+b.tier;
+      const top=el("div","achievement-popover-head"),title=el("div");
+      const heading=el("h3","",b.name);heading.id="achievement-dialog-title";
+      title.append(el("small","achievement-rarity",A.tiers[b.tier]+" · "+b.category),heading);
+      const dismiss=button("×",close,"achievement-dismiss");
+      dismiss.setAttribute("aria-label","Close achievement details");
+      top.append(emblem(b),title,dismiss);
+      const description=el("p","",b.description);
+      const status=el("div","achievement-status",earned
+        ? "Unlocked"+(isSelf&&state.achievementDates?.[b.id]?" · "+state.achievementDates[b.id]:"")
+        : m?"Progress · "+Math.min(m[b.metric]||0,b.target)+" / "+b.target:"Locked");
+      dialog.replaceChildren(top,description,status);
+      if(m&&!earned){
+        const bar=el("div","achievement-progress"),fill=el("span");
+        fill.style.width=Math.min(100,(m[b.metric]||0)/b.target*100)+"%";bar.append(fill);dialog.append(bar);
       }
+      dialog.setAttribute("aria-labelledby",heading.id);
+      dialog._trigger=trigger;
+      if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
     }
-    const filters=el("div","achievement-filters");
-    function select(label,options,value,change){
-      const wrap=el("label","",label),s=el("select","field-select");
-      options.forEach(v=>{const o=el("option","",v);o.value=v;s.append(o);});s.value=value;
-      s.addEventListener("change",()=>{change(s.value);selected="";draw();});wrap.append(s);filters.append(wrap);
-    }
-    select("Category",["All categories",...A.categories],category,v=>category=v);
-    select("Difficulty",["All difficulties",...A.tiers],tier,v=>tier=v);
-    select("Status",["All","Unlocked","Locked"],status,v=>status=v);
-    section.append(filters,body);draw();return section;
+    dialog.addEventListener("close",()=>dialog._trigger?.focus());
+    dialog.addEventListener("click",e=>{if(e.target===dialog){
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
+    }});
+    A.definitions.forEach(b=>{
+      const earned=unlocked.has(b.id);
+      const card=button("",()=>show(b,card),"achievement-card tier-"+b.tier+(earned?" earned":" locked"));
+      card.setAttribute("aria-label",b.name+" · "+A.tiers[b.tier]+(earned?" · Unlocked":" · Locked"));
+      card.setAttribute("aria-haspopup","dialog");card.title=b.name;
+      card.append(emblem(b));grid.append(card);
+    });
+    section.append(grid,dialog);return section;
   }
   return {render,progress};
 }

@@ -9,7 +9,7 @@ const [source,repeat,planner,friends]=await Promise.all(["index.html","repeat.js
 const achievements=await read("achievements.js");
 const html=source.replace('<script src="repeat.js?v=4"></script>',"<script>"+repeat+"</script>")
   .replace('<script src="planner.js?v=13"></script>',"<script>"+planner+"</script>")
-  .replace('<script src="achievements.js?v=1"></script>',"<script>"+achievements+"</script>")
+  .replace('<script src="achievements.js?v=2"></script>',"<script>"+achievements+"</script>")
   .replace('<script src="friends.js?v=3"></script>',"<script>"+friends+"</script>");
 function open(saved) {
   const errors=[],console=new VirtualConsole();
@@ -31,18 +31,23 @@ const today=()=>{
 };
 const click=(d,text)=>Array.from(d.querySelectorAll("button")).find(b=>b.textContent===text).click();
 
-test("all 74 achievements are grouped by difficulty and filterable",()=>{
+test("all 74 achievements open compact accessible details",()=>{
   const a=open();
   try{
     a.d.getElementById("friendsTab").click();
     const cards=a.d.querySelectorAll(".achievement-card");
     assert.equal(cards.length,74);
-    assert.equal(new Set(Array.from(cards,c=>c.querySelector("strong").textContent)).size,74);
-    assert.equal(a.d.querySelectorAll(".achievement-tier").length,5);
-    const filter=Array.from(a.d.querySelectorAll(".achievement-filters select"))[1];
-    filter.value="Legendary";filter.dispatchEvent(new a.w.Event("change"));
-    assert.equal(a.d.querySelectorAll(".achievement-tier").length,1);
-    assert.ok(a.d.querySelector(".achievement-card").textContent.includes("Grand Scholar"));
+    assert.equal(new Set(Array.from(cards,c=>c.getAttribute("aria-label"))).size,74);
+    assert.equal(a.d.querySelectorAll(".achievement-filters").length,0);
+    const card=Array.from(cards).find(c=>c.getAttribute("aria-label").startsWith("Grand Scholar"));
+    card.click();
+    const dialog=a.d.querySelector(".achievement-popover");
+    assert.equal(dialog.open,true);
+    assert.match(dialog.textContent,/Grand Scholar/);
+    assert.match(dialog.textContent,/Study for 500 hours/);
+    dialog.querySelector("button").click();
+    assert.equal(dialog.open,false);
+    assert.equal(a.d.activeElement,card);
     assert.deepEqual(a.errors,[]);
   }finally{a.dom.window.close();}
 });
