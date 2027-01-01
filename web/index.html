@@ -1958,12 +1958,18 @@ function getStreak(){
 function completedToday(){return getDaySessions(todayKey());}
 function populateSubjectSelects(){
   const select=$("scheduleSubject");
-  select.replaceChildren();
-  SUBJECTS.forEach(subject=>{const option=el("option","",subject.name);option.value=subject.id;select.appendChild(option);});
   const focusSubject=$("focusSubject");
-  focusSubject.replaceChildren();
-  SUBJECTS.forEach(subject=>{const option=el("option","",subject.name);option.value=subject.id;focusSubject.appendChild(option);});
-  focusSubject.value=state.timer.subjectId||"math";
+  const scheduleSelection=select.value;
+  const fallback=SUBJECTS[0]?.id||"";
+  if(!subjectById(state.timer.subjectId))state.timer.subjectId=fallback;
+  for(const field of [select,focusSubject]){
+    const options=SUBJECTS.map(subject=>{
+      const option=el("option","",subject.name);option.value=subject.id;return option;
+    });
+    field.replaceChildren(...options);
+  }
+  select.value=subjectById(scheduleSelection)?scheduleSelection:state.timer.subjectId||fallback;
+  focusSubject.value=state.timer.subjectId||fallback;
 }
 function updateDateLabels(){
   $("todayDate").textContent=new Date().toLocaleDateString("en-MY",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
@@ -2143,6 +2149,7 @@ function openScheduleDialog(id,source){
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
   $("scheduleTitle").value=item?item.title:"";
   $("scheduleDescription").value=item?(item.description||""):"";
+  populateSubjectSelects();
   $("scheduleSubject").value=item&&subjectById(item.subjectId)?item.subjectId:(subjectById("math")?"math":SUBJECTS[0]?.id||"");
   $("scheduleDuration").value=String(item?(item.durationMinutes||25):25);
   $("scheduleDay").min=todayKey();
@@ -2434,7 +2441,7 @@ function beginSubjectRename(subject,nameElement){
   const input=el("input","subject-name-input");input.type="text";input.maxLength=32;input.value=subject.name;input.setAttribute("aria-label","Subject name");
   nameElement.replaceWith(input);requestAnimationFrame(()=>{input.focus();input.select();});
   let finished=false;
-  const finish=save=>{if(finished)return;finished=true;const next=input.value.trim();if(save&&next&&next!==subject.name){subject.name=next;saveState();renderStudyBlockSelect();renderSchedule();}renderSubjects();};
+  const finish=save=>{if(finished)return;finished=true;const next=input.value.trim();if(save&&next&&next!==subject.name){subject.name=next;saveState();populateSubjectSelects();renderStudyBlockSelect();renderSchedule();}renderSubjects();};
   input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();finish(true);}if(event.key==="Escape")finish(false);});
   input.addEventListener("blur",()=>finish(true));
 }
