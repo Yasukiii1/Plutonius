@@ -1251,6 +1251,12 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 @media(prefers-reduced-motion:reduce){
   html:not([data-motion="full"]) .timer-ring-progress,html:not([data-motion="full"]) .timer-ring-marker{transition:none!important}
 }
+html[data-theme="dark"] .goal-input-wrap{background:var(--surface-2);border-color:var(--line-strong)}
+html[data-theme="dark"] .goal-input-wrap label,
+html[data-theme="dark"] .goal-input-row span,
+html[data-theme="dark"] .goal-range{color:var(--muted)}
+html[data-theme="dark"] .goal-input-row input{background:var(--canvas);color:var(--ink);border-color:var(--line-strong)}
+html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box-shadow:0 0 0 3px rgba(145,173,152,.2)}
 </style>
 <link rel="stylesheet" href="planner.css?v=13">
 <script src="supabase-config.js"></script>
