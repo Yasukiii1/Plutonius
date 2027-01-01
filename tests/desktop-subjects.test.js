@@ -695,3 +695,42 @@ test("calendar context menu edits and confirms deletion, and swatches follow the
     assert.deepEqual(app.errors, []);
   } finally { app.dom.window.close(); }
 });
+
+test("web study duration supports hours, bounded minutes and saved rollover", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const submit = () => byId("timerSettingsForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  try {
+    byId("timerEdit").click();
+    assert.equal(byId("focusHours").min, "0");
+    assert.equal(byId("focusHours").max, "23");
+    assert.equal(byId("focusMinutes").min, "20");
+    assert.equal(byId("focusMinutes").max, "59");
+    byId("focusHours").value = "1";
+    byId("focusMinutes").value = "32";
+    submit();
+    assert.equal(byId("timerClock").textContent, "01:32:00");
+    assert.ok(byId("timerClock").classList.contains("has-hours"));
+    const saved = window.localStorage.getItem("study-orbit-v4");
+    const state = JSON.parse(saved);
+    assert.equal(state.timer.focusMinutes, 92);
+    Object.assign(state.timer, { running: false, remainingSeconds: 3599, startedAt: new Date().toISOString() });
+    const reload = openDashboard(JSON.stringify(state), webHtml);
+    try {
+      assert.equal(reload.document.getElementById("timerClock").textContent, "59:59");
+      assert.ok(!reload.document.getElementById("timerClock").classList.contains("has-hours"));
+      assert.deepEqual(reload.errors, []);
+    } finally { reload.dom.window.close(); }
+    byId("timerEdit").click();
+    byId("focusHours").value = "23";
+    byId("focusMinutes").value = "59";
+    submit();
+    assert.equal(byId("timerClock").textContent, "23:59:00");
+    byId("timerEdit").click();
+    byId("focusMinutes").value = "19";
+    submit();
+    assert.equal(JSON.parse(window.localStorage.getItem("study-orbit-v4")).timer.focusMinutes, 1439);
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
+});

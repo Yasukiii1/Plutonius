@@ -1237,6 +1237,22 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 .block-color-option:has(input:focus-visible){outline:2px solid var(--swatch);outline-offset:2px}
 .block-color-name{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.3}
 @media(max-width:800px){.timer-mode-tools{width:100%}.timer-settings-dialog .dialog-inner{padding:18px}}
+/* The countdown keeps its height while allowing room for hours. */
+.timer-orbit{width:min(100%,clamp(270px,25vw,310px));aspect-ratio:320/260}
+.timer-ring-progress{stroke-dasharray:100;stroke-dashoffset:100;transform:none}
+.timer-core .timer.has-hours{font-size:clamp(37px,3.65vw,49px);letter-spacing:-.075em}
+.study-time-fields{display:flex;gap:8px;align-items:end}
+.timer-unit{display:grid;gap:4px}
+.timer-unit>span{font-size:10px;color:var(--muted)}
+@media(max-width:600px){
+  .timer-orbit{width:min(78vw,290px)}
+  .timer-core .timer.has-hours{font-size:clamp(32px,9.5vw,44px)}
+  .timer-setting-row:has(.study-time-fields){grid-template-columns:1fr}
+  .study-time-fields{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  html:not([data-motion="full"]) .timer-ring-progress,html:not([data-motion="full"]) .timer-ring-marker{transition:none!important}
+}
 </style>
 <link rel="stylesheet" href="planner.css?v=13">
 <script src="supabase-config.js"></script>
@@ -1295,10 +1311,10 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
           <div class="focus-main">
             <div class="timer-side">
               <div class="timer-orbit" id="timerOrbit" data-mode="focus" data-progress="0" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <svg class="timer-orbit-svg" viewBox="0 0 260 260" aria-hidden="true" focusable="false">
-<circle class="timer-ring-track" cx="130" cy="130" r="112"/>
-                  <circle class="timer-ring-progress" id="timerRingProgress" cx="130" cy="130" r="112"/>
-                  <circle class="timer-ring-marker" id="timerRingMarker" cx="130" cy="18" r="6"/>
+                <svg class="timer-orbit-svg" viewBox="0 0 320 260" aria-hidden="true" focusable="false">
+                  <ellipse class="timer-ring-track" cx="160" cy="130" rx="142" ry="112"/>
+                  <path class="timer-ring-progress" id="timerRingProgress" d="M160 18 A142 112 0 1 1 160 242 A142 112 0 1 1 160 18" pathLength="100"/>
+                  <circle class="timer-ring-marker" id="timerRingMarker" cx="160" cy="18" r="6"/>
 </svg>
                 <div class="timer-core">
                   <div class="timer" id="timerClock" role="timer" aria-live="off">25:00</div>
@@ -1448,13 +1464,16 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
     <div class="dialog-head"><div><div class="eyebrow">FOCUS STUDIO</div><h2 id="timerSettingsTitle">Timer settings</h2><p>Set the length of your focus and rest sessions.</p></div><button class="dialog-close" type="button" data-close="timerSettingsDialog" aria-label="Close timer settings">×</button></div>
     <div class="timer-setting-row">
       <div><label for="focusMinutes">Study time</label><small>Length of a focus session</small></div>
-      <div class="timer-stepper"><button type="button" data-timer-field="focusMinutes" data-step="-1" aria-label="Decrease study time">−</button><input id="focusMinutes" type="number" min="1" max="180" step="1" required><button type="button" data-timer-field="focusMinutes" data-step="1" aria-label="Increase study time">+</button></div>
+      <div class="study-time-fields">
+        <div class="timer-unit"><span>Hours</span><div class="timer-stepper"><button type="button" data-timer-field="focusHours" data-step="-1" aria-label="Decrease study hours">−</button><input id="focusHours" aria-label="Study hours" type="number" min="0" max="23" step="1" required><button type="button" data-timer-field="focusHours" data-step="1" aria-label="Increase study hours">+</button></div></div>
+        <div class="timer-unit"><span>Minutes</span><div class="timer-stepper"><button type="button" data-timer-field="focusMinutes" data-step="-1" aria-label="Decrease study minutes">−</button><input id="focusMinutes" aria-label="Study minutes" type="number" min="20" max="59" step="1" required><button type="button" data-timer-field="focusMinutes" data-step="1" aria-label="Increase study minutes">+</button></div></div>
+      </div>
     </div>
     <div class="timer-setting-row">
       <div><label for="restMinutes">Rest time</label><small>Length of a rest session</small></div>
       <div class="timer-stepper"><button type="button" data-timer-field="restMinutes" data-step="-1" aria-label="Decrease rest time">−</button><input id="restMinutes" type="number" min="1" max="180" step="1" required><button type="button" data-timer-field="restMinutes" data-step="1" aria-label="Increase rest time">+</button></div>
     </div>
-    <p class="timer-settings-note">Minutes. Changes apply to the next session if a timer is already started.</p>
+    <p class="timer-settings-note">Changes apply to the next session if a timer is already started. Rest time is in minutes.</p>
     <div class="dialog-actions"><button class="timer-defaults" id="timerDefaults" type="button">Restore defaults</button><button class="secondary-button" type="button" data-close="timerSettingsDialog">Cancel</button><button class="primary-button" type="submit">Save settings</button></div>
   </form>
 </dialog>
@@ -1988,10 +2007,10 @@ function loadState(){
   state.goal=Math.min(600,Math.max(15,Number(state.goal)||120));
   const legacyTimer=state.timer;
   state.timer={...defaults().timer,...legacyTimer};
-  state.timer.focusMinutes=validTimerMinutes(legacyTimer.focusMinutes,25);
+  state.timer.focusMinutes=validFocusMinutes(legacyTimer.focusMinutes,25);
   state.timer.restMinutes=validTimerMinutes(legacyTimer.restMinutes,5);
   if(!("focusMinutes" in legacyTimer)&&state.timer.mode==="break")state.timer.durationMinutes=5;
-  state.timer.durationMinutes=validTimerMinutes(state.timer.durationMinutes,state.timer.mode==="focus"?state.timer.focusMinutes:state.timer.restMinutes);
+  state.timer.durationMinutes=state.timer.mode==="focus"?validFocusMinutes(state.timer.durationMinutes,state.timer.focusMinutes):validTimerMinutes(state.timer.durationMinutes,state.timer.restMinutes);
   state.timer.subjectId=state.timer.subjectId||"math";
 }
 function saveState(){
@@ -2774,15 +2793,31 @@ function validTimerMinutes(value,fallback){
   const n=Number(value);
   return Number.isInteger(n)&&n>=1&&n<=180?n:fallback;
 }
+function validFocusMinutes(value,fallback){
+  const n=Number(value);
+  return Number.isInteger(n)&&n>=1&&n<=1439?n:fallback;
+}
+function formatCountdown(seconds){
+  const total=Math.max(0,Math.ceil(seconds));
+  const hours=Math.floor(total/3600),minutes=Math.floor(total/60)%60,secs=total%60;
+  return (hours?String(hours).padStart(2,"0")+":":"")+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+}
+function compactDuration(minutes){
+  const hours=Math.floor(minutes/60),rest=minutes%60;
+  return hours?hours+"h"+(rest?" "+rest+"m":""):minutes+" min";
+}
 function phaseMinutes(mode){return mode==="focus"?state.timer.focusMinutes:state.timer.restMinutes;}
 function openTimerSettings(source){
-  $("focusMinutes").value=state.timer.focusMinutes;
+  $("focusHours").value=Math.floor(state.timer.focusMinutes/60);
+  $("focusMinutes").value=state.timer.focusMinutes%60;
   $("restMinutes").value=state.timer.restMinutes;
   openDialogAnimated($("timerSettingsDialog"),source);
 }
 function saveTimerSettings(){
-  const focus=validTimerMinutes($("focusMinutes").value,0),rest=validTimerMinutes($("restMinutes").value,0);
-  if(!focus||!rest)return;
+  const hours=Number($("focusHours").value),minutes=Number($("focusMinutes").value);
+  const rest=validTimerMinutes($("restMinutes").value,0);
+  if(!Number.isInteger(hours)||hours<0||hours>23||!Number.isInteger(minutes)||minutes<20||minutes>59||!rest)return;
+  const focus=hours*60+minutes;
   const t=state.timer;t.focusMinutes=focus;t.restMinutes=rest;
   // Keep an in-progress or paused session intact until it is reset or completed.
   if(!t.startedAt&&!t.running){
@@ -2802,7 +2837,14 @@ function paintTimer(){
   const percent=Math.min(100,Math.max(0,(1-remaining/duration)*100));
   const preciseRemaining=t.running&&t.endsAt?Math.max(0,(t.endsAt-Date.now())/1000):remaining;
   const ringPercent=Math.min(100,Math.max(0,(1-preciseRemaining/duration)*100));
-  $("timerClock").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+  const clockText=formatCountdown(remaining);
+  const clock=$("timerClock");
+  if(clock.textContent!==clockText)clock.textContent=clockText;
+  const hasHours=clockText.length>5;
+  if(clock.classList.contains("has-hours")!==hasHours){
+    clock.classList.toggle("has-hours",hasHours);
+    Motion.play(clock,[{opacity:.72,transform:"scale(.98)"},{opacity:1,transform:"scale(1)"}],{duration:240,easing:"ease-out"});
+  }
   const startLabel=t.running?"Pause":(remaining<duration?"Resume":(t.mode==="focus"?"Start focus":"Start rest"));
   if($("timerStart").textContent!==startLabel){
     $("timerStart").textContent=startLabel;
@@ -2811,7 +2853,7 @@ function paintTimer(){
   $("timerStatus").textContent=t.running?(t.mode==="focus"?"FOCUSING":"RESTING"):"READY";
   $("timerHint").textContent=t.mode==="focus"?(t.durationMinutes||t.focusMinutes)+" minutes of focus · "+t.restMinutes+" minutes of rest":
     (t.durationMinutes||t.restMinutes)+" minutes of rest · "+t.focusMinutes+" minutes of focus";
-  $("focusMode").querySelector("span").textContent=t.focusMinutes+" min";
+  $("focusMode").querySelector("span").textContent=compactDuration(t.focusMinutes);
   $("breakMode").querySelector("span").textContent=t.restMinutes+" min";
   $("focusMode").classList.toggle("active",t.mode==="focus");
   $("breakMode").classList.toggle("active",t.mode==="break");
@@ -2821,13 +2863,16 @@ function paintTimer(){
   $("timerProgressText").textContent=Math.round(percent)+"% complete";
   const orbit=$("timerOrbit");
   const ring=$("timerRingProgress");
-  const circumference=2*Math.PI*112;
+  const circumference=100;
   const progress=Math.round(percent);
   ring.style.strokeDashoffset=String((circumference*(1-ringPercent/100)).toFixed(3));
-  const angle=(ringPercent/100)*Math.PI*2-Math.PI/2;
   const marker=$("timerRingMarker");
-  marker.setAttribute("cx",String((130+112*Math.cos(angle)).toFixed(3)));
-  marker.setAttribute("cy",String((130+112*Math.sin(angle)).toFixed(3)));
+  const angle=ringPercent/100*Math.PI*2-Math.PI/2;
+  const point=typeof ring.getPointAtLength==="function"
+    ?ring.getPointAtLength(ring.getTotalLength()*ringPercent/100)
+    :{x:160+142*Math.cos(angle),y:130+112*Math.sin(angle)};
+  marker.setAttribute("cx",String(point.x.toFixed(3)));
+  marker.setAttribute("cy",String(point.y.toFixed(3)));
   marker.style.opacity=ringPercent>0&&ringPercent<100?"1":"0";
   $("focusSubject").value=t.subjectId||"math";
   $("focusSubject").disabled=t.mode==="focus"&&!!t.startedAt;
@@ -2837,7 +2882,7 @@ function paintTimer(){
   orbit.classList.toggle("is-running",t.running);
   $("focus").classList.toggle("is-running",t.running&&t.mode==="focus");
   orbit.setAttribute("aria-valuenow",String(progress));
-  orbit.setAttribute("aria-valuetext",Math.round(remaining/60)+" minutes "+(remaining%60)+" seconds remaining");
+  orbit.setAttribute("aria-valuetext",Math.floor(remaining/3600)+" hours "+Math.floor(remaining/60)%60+" minutes "+remaining%60+" seconds remaining");
 }
 function pauseTimer(){
   if(!state.timer.running)return;
@@ -2950,9 +2995,10 @@ function bindEvents(){
   $("timerEdit").addEventListener("click",()=>openTimerSettings($("timerEdit")));
   document.querySelectorAll("[data-timer-field]").forEach(button=>button.addEventListener("click",()=>{
     const input=$(button.dataset.timerField),step=Number(button.dataset.step);
-    input.value=String(Math.max(1,Math.min(180,(Number(input.value)||1)+step)));
+    const min=Number(input.min),max=Number(input.max);
+    input.value=String(Math.max(min,Math.min(max,(Number(input.value)||0)+step)));
   }));
-  $("timerDefaults").addEventListener("click",()=>{$("focusMinutes").value=25;$("restMinutes").value=5;});
+  $("timerDefaults").addEventListener("click",()=>{$("focusHours").value=0;$("focusMinutes").value=25;$("restMinutes").value=5;});
   $("timerSettingsForm").addEventListener("submit",event=>{event.preventDefault();saveTimerSettings();});
   $("scheduleDate").addEventListener("change",()=>{state.selectedDate=$("scheduleDate").value||todayKey();saveState();renderSchedule();});
   $("previousMonth").addEventListener("click",()=>changeCalendarMonth(-1));
