@@ -79,7 +79,6 @@ function createDesktopPlanner(api){
   function openBlock(id,source){
     const item=getState().schedule.find(b=>b.id===id);
     if(!item)return;
-    if(item.date<todayKey()){showToast("Past days are view-only.");return;}
     if(isActiveBlock(id)){showToast("Reset or finish the active focus session before editing this block.");return;}
     openScheduleDialog(id,source);
   }
@@ -113,8 +112,9 @@ function createDesktopPlanner(api){
   function blockCard(item,compact=false){
     const card=button("planner-block"+(item.done?" is-done":""),"",()=>openBlock(item.id,card));
     color(card,item.subjectId);
-    card.append(node("small","",formatTime(item.time)+" · "+item.durationMinutes+" min"),
-      node("strong","",item.title));
+    card.append(node("strong","",item.title),
+      node("small","",formatTime(item.time)+" · "+item.durationMinutes+" min"));
+    card.title=item.title+" · "+formatTime(item.time)+" · "+item.durationMinutes+" min";
     if(!compact){
       card.append(node("small","",subjectName(item.subjectId)+(item.done?" · Completed":"")));
       if(item.description)card.append(node("p","",item.description));
@@ -130,7 +130,7 @@ function createDesktopPlanner(api){
     items.forEach(item=>{
       const row=node("div","planner-agenda-row"),card=blockCard(item);
       row.append(card);
-      if(selected>=todayKey()){
+      {
         const actions=node("div","planner-block-actions");
         const done=button("",item.done?"Mark planned":"Mark done",()=>{item.done=!item.done;update();});
         const edit=button("","Edit",()=>openBlock(item.id,edit));
@@ -142,8 +142,8 @@ function createDesktopPlanner(api){
       }
       list.append(row);
     });
-    $("plannerAdd").disabled=selected<todayKey();
-    $("plannerAdd").title=selected<todayKey()?"Past days are view-only":"Plan a study block for the selected day";
+    $("plannerAdd").disabled=false;
+    $("plannerAdd").title="Plan a study block for the selected day";
   }
   function closeQuick(restore=true){
     const popup=$("quickBlock");
@@ -154,14 +154,13 @@ function createDesktopPlanner(api){
     if(restore)source?.focus({preventScroll:true});
   }
   function openQuick(day,time,source,event){
-    if(day<todayKey()){showToast("Past days are view-only.");return;}
     closeQuick(false);clearGridMotion();
     selected=day;agenda();
     document.querySelectorAll(".planner-day-heading").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.date===day)));
     document.querySelectorAll(".planner-track").forEach(t=>t.classList.toggle("is-selected-day",t.dataset.date===day));
     slotSource=source;source.classList.add("is-slot-active");
     $("quickTitle").value="";
-    $("quickDay").min=todayKey();$("quickDay").value=day;$("quickTime").value=time;
+    $("quickDay").removeAttribute("min");$("quickDay").value=day;$("quickTime").value=time;
     $("quickDuration").value="25";
     const subjects=$("quickSubject");subjects.replaceChildren();
     getSubjects().forEach(s=>{const o=node("option","",s.name);o.value=s.id;subjects.append(o);});
@@ -190,7 +189,7 @@ function createDesktopPlanner(api){
   });
   $("quickMore").addEventListener("click",()=>{
     const draft=quickDraft(),source=slotSource;
-    if(!draft.date||draft.date<todayKey()||!draft.time){showToast("Choose a valid date and time.");return;}
+    if(!draft.date||!draft.time){showToast("Choose a valid date and time.");return;}
     closeQuick(false);openScheduleDialog("",source,draft.date,draft);
   });
   document.addEventListener("pointerdown",event=>{
@@ -203,6 +202,135 @@ function createDesktopPlanner(api){
     if(Math.abs(rect.top-slotAnchor.top)>1||Math.abs(rect.left-slotAnchor.left)>1)closeQuick(false);
   },{passive:true});
   window.addEventListener("resize",()=>closeQuick(false));
+  // Pointer gestures operate in calendar minutes, with five-minute snapping.
+  const snap=n=>Math.round(n/5)*5;
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  const clockTime=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+  let gesture=null,suppressCard=null;
+  function attachBlockGestures(card,item){
+    card.classList.add("is-gesturable");
+    const edgeAt=(y,r)=>y-r.top<=Math.min(7,r.height/4)?"top":
+      r.bottom-y<=Math.min(7,r.height/4)?"bottom":"move";
+    card.addEventListener("pointermove",event=>{
+      if(!gesture){const r=card.getBoundingClientRect();card.style.cursor=edgeAt(event.clientY,r)==="move"?"grab":"ns-resize";}
+    });
+    card.addEventListener("click",event=>{
+      if(suppressCard===card){event.preventDefault();event.stopImmediatePropagation();suppressCard=null;}
+    },true);
+    card.addEventListener("pointerdown",event=>{
+      if(event.button!==0||gesture||isActiveBlock(item.id))return;
+      clearGridMotion();
+      const rect=card.getBoundingClientRect(),kind=edgeAt(event.clientY,rect);
+      const [h,m]=String(item.time||"00:00").split(":").map(Number);
+      gesture={card,item,kind,pointer:event.pointerId,x:event.clientX,y:event.clientY,
+        lastX:event.clientX,lastY:event.clientY,rect,start:(h||0)*60+(m||0),length:Math.min(1440,Number(item.durationMinutes)||25),
+        trackTop:card.closest(".planner-track").getBoundingClientRect().top,
+        day:item.date,active:false,preview:null,ghost:null,frame:0};
+    });
+  }
+  function trackAt(x){
+    const tracks=Array.from($("plannerGrid").querySelectorAll(".planner-track"));
+    return tracks.find(t=>{const r=t.getBoundingClientRect();return x>=r.left&&x<=r.right;})||
+      (x<tracks[0]?.getBoundingClientRect().left?tracks[0]:tracks[tracks.length-1]);
+  }
+  function updateGesture(){
+    const g=gesture;if(!g||!g.active)return;
+    const original=g.card.closest(".planner-track"),track=g.kind==="move"?trackAt(g.lastX):original;
+    if(!track)return;
+    const r=track.getBoundingClientRect(),perMinute=r.height/1440;
+    if(!perMinute)return;
+    let start=g.start,length=g.length;
+    if(g.kind==="move"){
+      start=clamp(snap((g.lastY-r.top-(g.y-g.rect.top))/perMinute),0,1440-length);
+    }else{
+      const delta=snap(((g.lastY-r.top)-(g.y-g.trackTop))/perMinute);
+      if(g.kind==="top"){
+        const end=Math.min(1440,g.start+g.length);
+        start=clamp(g.start+delta,0,end-5);length=end-start;
+      }else length=clamp(g.length+delta,5,1440-g.start);
+    }
+    g.targetStart=start;g.targetLength=length;g.day=track.dataset.date;g.track=track;
+    if(g.preview.parentElement!==track)track.append(g.preview);
+    g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
+    g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
+    g.preview.textContent=clockTime(start)+" · "+length+" min";
+    if(g.kind==="move"){
+      g.ghost.style.left=g.lastX-(g.x-g.rect.left)+"px";
+      g.ghost.style.top=g.lastY-(g.y-g.rect.top)+"px";
+    }else{
+      const rawDelta=((g.lastY-r.top)-(g.y-g.trackTop))/perMinute;
+      const end=Math.min(1440,g.start+g.length);
+      const liveStart=g.kind==="top"?clamp(g.start+rawDelta,0,end-5):g.start;
+      const liveLength=g.kind==="top"?end-liveStart:clamp(g.length+rawDelta,5,1440-g.start);
+      g.ghost.style.left=g.rect.left+"px";
+      g.ghost.style.top=r.top+liveStart*perMinute+"px";
+      g.ghost.style.height=Math.max(5,liveLength*perMinute)+"px";
+    }
+    g.ghost.querySelector("small").textContent=clockTime(start)+" · "+length+" min";
+  }
+  function scrollGesture(){
+    const g=gesture;if(!g||!g.active)return;
+    const grid=$("plannerGrid"),r=grid.getBoundingClientRect();
+    if(g.lastX>=r.left&&g.lastX<=r.right){
+      const speed=g.lastY<r.top+70?-8:g.lastY>r.bottom-36?8:0;
+      if(speed){grid.scrollTop+=speed;updateGesture();}
+    }
+    g.frame=requestAnimationFrame(scrollGesture);
+  }
+  function beginGesture(g){
+    g.active=true;closeQuick(false);clearGridMotion();
+    document.body.classList.add("planner-is-dragging");
+    g.card.classList.add("is-gesture-source");
+    try{g.card.setPointerCapture(g.pointer);}catch{}
+    const ghost=g.card.cloneNode(true);
+    ghost.classList.add("planner-gesture-ghost");ghost.classList.remove("is-gesture-source");
+    ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;ghost.inert=true;
+    Object.assign(ghost.style,{left:g.rect.left+"px",top:g.rect.top+"px",width:g.rect.width+"px",
+      height:g.rect.height+"px",transformOrigin:"top left"});
+    document.body.append(ghost);g.ghost=ghost;
+    g.preview=node("div","planner-drop-preview");g.preview.setAttribute("aria-hidden","true");
+    g.frame=requestAnimationFrame(scrollGesture);
+  }
+  document.addEventListener("pointermove",event=>{
+    const g=gesture;if(!g||event.pointerId!==g.pointer)return;
+    g.lastX=event.clientX;g.lastY=event.clientY;
+    if(!g.active&&Math.hypot(g.lastX-g.x,g.lastY-g.y)>=5)beginGesture(g);
+    if(g.active){event.preventDefault();updateGesture();}
+  },{passive:false});
+  function endGesture(cancel=false){
+    const g=gesture;if(!g)return;
+    gesture=null;cancelAnimationFrame(g.frame);
+    if(!g.active)return;
+    suppressCard=g.card;setTimeout(()=>{if(suppressCard===g.card)suppressCard=null;},350);
+    document.body.classList.remove("planner-is-dragging");
+    g.card.classList.remove("is-gesture-source");
+    try{g.card.releasePointerCapture(g.pointer);}catch{}
+    const preview=g.preview?.getBoundingClientRect(),from=g.ghost.getBoundingClientRect();
+    g.preview?.remove();
+    if(!cancel&&g.track&&g.targetStart!==undefined){
+      const time=clockTime(g.targetStart);
+      if(g.item.date!==g.day||g.item.time!==time||Number(g.item.durationMinutes)!==g.targetLength){
+        g.item.date=g.day;g.item.time=time;g.item.durationMinutes=g.targetLength;
+        selected=g.day;getState().selectedDate=g.day;
+        $("scheduleDate").value=g.day;update();
+      }
+    }
+    if(!cancel&&preview&&from.width&&from.height&&motionAllowed()){
+      const dx=preview.left-from.left,dy=preview.top-from.top;
+      const sx=preview.width/from.width,sy=preview.height/from.height;
+      const effect=play(g.ghost,[{opacity:1,transform:"translate(0,0) scale(1)"},
+        {opacity:0,transform:"translate("+dx+"px,"+dy+"px) scale("+sx+","+sy+")"}],190);
+      setTimeout(()=>{effect?.cancel();g.ghost.remove();},220);
+    }else g.ghost.remove();
+  }
+  document.addEventListener("pointerup",event=>{
+    if(!gesture||event.pointerId!==gesture.pointer)return;
+    if(gesture.active){gesture.lastX=event.clientX;gesture.lastY=event.clientY;updateGesture();}
+    endGesture();
+  });
+  document.addEventListener("pointercancel",event=>{if(gesture&&event.pointerId===gesture.pointer)endGesture(true);});
+  window.addEventListener("blur",()=>endGesture(true));
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gesture){event.preventDefault();endGesture(true);}});
   function timeGrid(){
     const d=parseDate(selected),start=mode==="week"?monday(d):d;
     const days=Array.from({length:mode==="week"?7:1},(_,i)=>shift(start,i));
@@ -232,7 +360,7 @@ function createDesktopPlanner(api){
         });
         slot.setAttribute("aria-label","Plan "+fmt(day,{weekday:"long",day:"numeric",month:"long"})+" at "+String(hour).padStart(2,"0")+":00");
         slot.tabIndex=hour===8?0:-1;
-        slot.disabled=key<todayKey();
+        slot.disabled=false;
         slot.addEventListener("keydown",event=>{
           if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
           event.preventDefault();
@@ -253,6 +381,8 @@ function createDesktopPlanner(api){
       });
       entries.forEach(({item,start,length,lane})=>{
         const card=blockCard(item,true);
+        card.classList.toggle("is-short",length<=20);
+        attachBlockGestures(card,item);
         card.style.top="calc(var(--hour-height) * "+start/60+")";
         card.style.height="calc(var(--hour-height) * "+Math.min(length,1440-start)/60+")";
         card.style.left="calc("+lane/ends.length*100+"% + 2px)";
@@ -269,7 +399,7 @@ function createDesktopPlanner(api){
     const first=mode==="month"?new Date(d.getFullYear(),d.getMonth(),1):mode==="week"?start:d;
     const last=mode==="month"?new Date(d.getFullYear(),d.getMonth()+1,0):mode==="week"?end:d;
     ensureRepeats(todayKey(first),todayKey(last));
-    $("plannerCaption").textContent={month:"MONTHLY OVERVIEW",week:"WEEKLY SCHEDULE",day:"DAILY FOCUS"}[mode];
+    $("plannerCaption").textContent={month:"MONTHLY SCHEDULE",week:"WEEKLY SCHEDULE",day:"DAILY SCHEDULE"}[mode];
     $("plannerPeriod").textContent=mode==="month"?fmt(d,{month:"long",year:"numeric"}):
       mode==="day"?fmt(d,{day:"numeric",month:"long",year:"numeric"}):
       fmt(start,{day:"numeric",month:"short"})+" – "+fmt(end,{day:"numeric",month:"short",year:"numeric"});
@@ -277,7 +407,7 @@ function createDesktopPlanner(api){
     const wrap=$("plannerGrid"),oldScroll=wrap.scrollTop;
     wrap.replaceChildren(mode==="month"?monthGrid():timeGrid());
     wrap.classList.toggle("is-time-grid",mode!=="month");
-    if(mode!=="month")wrap.scrollTop=oldScroll||352;
+    if(mode!=="month")wrap.scrollTop=oldScroll||576;
     agenda();
   }
   function switchWorkspace(next){

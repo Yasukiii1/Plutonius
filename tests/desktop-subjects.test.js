@@ -7,12 +7,12 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=3"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=4"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=5"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=3"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=4"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=5"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html) {
   const errors = [];
@@ -323,6 +323,96 @@ test("workspace, view and date changes animate even when Windows requests reduce
     byId("plannerPrev").click();
     assert.equal(calls.length, 0);
     assert.equal(document.querySelector(".planner-grid-exit"), null);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("past blocks can be created, moved and resized, and custom durations survive editing", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const pointer = (target, type, x, y) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    target.dispatchEvent(event);
+  };
+  const read = () => JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule[0];
+  const geometry = (top, height, left = 0, width = 200) => ({
+    top, bottom: top + height, left, right: left + width, width, height
+  });
+  try {
+    byId("plannerTab").click();
+    byId("plannerAdd").click();
+    byId("scheduleTitle").value = "Past revision";
+    byId("scheduleDay").value = "2000-01-01";
+    byId("scheduleTime").value = "08:20";
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(read().date, "2000-01-01");
+    document.querySelector('[data-planner-mode="day"]').click();
+    const setup = (top, height) => {
+      const track = document.querySelector("#plannerGrid .planner-track");
+      const card = track.querySelector(".planner-block");
+      track.getBoundingClientRect = () => geometry(0, 1728);
+      card.getBoundingClientRect = () => geometry(top, height);
+      return card;
+    };
+    let card = setup(600, 30);
+    assert.match(card.textContent, /Past revision/);
+    pointer(card, "pointerdown", 100, 628);
+    pointer(document, "pointermove", 100, 640);
+    pointer(document, "pointerup", 100, 640);
+    assert.equal(read().durationMinutes, 35);
+    card = setup(600, 42);
+    pointer(card, "pointerdown", 100, 620);
+    pointer(document, "pointermove", 100, 680);
+    pointer(document, "pointerup", 100, 680);
+    assert.equal(read().time, "09:10");
+    card = setup(660, 42);
+    pointer(card, "pointerdown", 100, 662);
+    pointer(document, "pointermove", 100, 650);
+    pointer(document, "pointerup", 100, 650);
+    assert.equal(read().time, "09:00");
+    assert.equal(read().durationMinutes, 45);
+    setup(648, 54).click();
+    assert.equal(byId("scheduleDuration").value, "45");
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("weekly blocks move between dates and past time slots remain available", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const pointer = (target, type, x, y) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+    Object.defineProperty(event, "pointerId", { value: 2 });
+    target.dispatchEvent(event);
+  };
+  try {
+    byId("plannerTab").click();
+    byId("plannerAdd").click();
+    byId("scheduleTitle").value = "Weekly revision";
+    byId("scheduleDay").value = "2000-01-03";
+    byId("scheduleTime").value = "08:20";
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    document.querySelector('[data-planner-mode="week"]').click();
+    const tracks = Array.from(document.querySelectorAll("#plannerGrid .planner-track"));
+    tracks.forEach((track, i) => {
+      track.getBoundingClientRect = () => ({ top: 0, bottom: 1728, height: 1728, left: i * 100, right: (i + 1) * 100, width: 100 });
+    });
+    assert.equal(tracks[0].querySelector(".planner-slot").disabled, false);
+    const card = tracks[0].querySelector(".planner-block");
+    card.getBoundingClientRect = () => ({ top: 600, bottom: 630, height: 30, left: 2, right: 98, width: 96 });
+    pointer(card, "pointerdown", 50, 615);
+    pointer(document, "pointermove", 150, 615);
+    pointer(document, "pointerup", 150, 615);
+    const saved = JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule[0];
+    assert.equal(saved.date, "2000-01-04");
+    assert.equal(saved.time, "08:20");
     assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();

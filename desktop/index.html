@@ -1213,7 +1213,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 @media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
 </style>
-<link rel="stylesheet" href="planner.css?v=4">
+<link rel="stylesheet" href="planner.css?v=5">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1530,7 +1530,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 </dialog>
 
 <script src="repeat.js?v=3"></script>
-<script src="planner.js?v=4"></script>
+<script src="planner.js?v=5"></script>
 <script>
 (function(){
 "use strict";
@@ -2113,7 +2113,7 @@ function renderSchedule(){
   renderStudyBlockSelect();
   const date=$("scheduleDate").value||todayKey();
   if(!$("scheduleDate").value){$("scheduleDate").value=date;state.selectedDate=date;saveState();}
-  const canCreate=date>=todayKey();
+  const canCreate=true;
   const items=state.schedule.filter(s=>s.date===date).sort((a,b)=>a.time.localeCompare(b.time));
   const quickAdd=$("quickAddSession");
   quickAdd.disabled=!canCreate;
@@ -2230,7 +2230,7 @@ function openScheduleDialog(id,source,plannedDay,draft=null){
   if(item&&state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===id){
     showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;
   }
-  if(!day||day<todayKey()){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
+  if(!day)return;
   $("scheduleId").value=item?item.id:"";
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
   $("scheduleDialogKicker").textContent=item?"STUDY PLANNER / EDIT":"STUDY PLANNER / NEW BLOCK";
@@ -2238,8 +2238,14 @@ function openScheduleDialog(id,source,plannedDay,draft=null){
   $("scheduleDescription").value=item?(item.description||""):(draft?.description||"");
   populateSubjectSelects();
   $("scheduleSubject").value=item&&subjectById(item.subjectId)?item.subjectId:(draft&&subjectById(draft.subjectId)?draft.subjectId:(subjectById("math")?"math":SUBJECTS[0]?.id||""));
-  $("scheduleDuration").value=String(item?(item.durationMinutes||25):(draft?.durationMinutes||25));
-  $("scheduleDay").min=todayKey();
+  const duration=$("scheduleDuration"),minutes=String(item?(item.durationMinutes||25):(draft?.durationMinutes||25));
+  duration.querySelectorAll("[data-custom-duration]").forEach(o=>o.remove());
+  if(!Array.from(duration.options).some(o=>o.value===minutes)){
+    const option=document.createElement("option");option.value=minutes;
+    option.textContent=minutes+" minutes";option.dataset.customDuration="true";duration.append(option);
+  }
+  duration.value=minutes;
+  $("scheduleDay").removeAttribute("min");
   $("scheduleDay").value=day;
   $("scheduleTime").value=item?item.time:(draft?.time||new Date().toTimeString().slice(0,5));
   repeats.open(item,day);
@@ -2249,7 +2255,7 @@ function openScheduleDialog(id,source,plannedDay,draft=null){
 
 function saveQuickBlock(draft){
   const title=String(draft.title||"").trim();
-  if(!title||!draft.date||draft.date<todayKey()||!draft.time||!subjectById(draft.subjectId))return false;
+  if(!title||!draft.date||!draft.time||!subjectById(draft.subjectId))return false;
   const item={id:makeId(),title,description:"",subjectId:draft.subjectId,date:draft.date,
     time:draft.time,durationMinutes:Number(draft.durationMinutes)||25,done:false};
   state.schedule.push(item);
@@ -2261,7 +2267,6 @@ function saveQuickBlock(draft){
 function openStudyBlockDetails(id,source){
   const item=state.schedule.find(block=>block.id===id);
   if(!item)return;
-  if(item.date<todayKey()){showToast("Past days are view-only.");return;}
   if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){
     showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");
     return;
@@ -2831,7 +2836,7 @@ function bindEvents(){
     if(!title)return;
     const old=state.schedule.find(s=>s.id===id);
     const day=$("scheduleDay").value;
-    if(!day||day<todayKey()||(old&&old.date<todayKey())){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
+    if(!day)return;
     const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
     const rule=repeats.read(day);
     if(!rule){showToast("Check the repeat interval, days and end date.");return;}
