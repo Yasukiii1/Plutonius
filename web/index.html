@@ -1181,7 +1181,6 @@ html[data-theme="dark"] .activity-day-summary *,html[data-theme="dark"] .subject
 html[data-theme="dark"] .calendar-day{background:#353c37;color:#d4ddd6;border-color:#414a43}
 html[data-theme="dark"] .calendar-day.has-activity{background:#405447;color:#e4eee6}
 html[data-theme="dark"] .calendar-day.selected{outline-color:#a1c2a7}
-html.theme-transition *,html.theme-transition *::before,html.theme-transition *::after{transition-property:background-color,color,border-color,box-shadow,fill,stroke,outline-color!important;transition-duration:.42s!important;transition-timing-function:cubic-bezier(.22,1,.36,1)!important}
 html::view-transition-old(root),html::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]).theme-transition *,html:not([data-motion="full"]).theme-transition *:before,html:not([data-motion="full"]).theme-transition *:after{transition-duration:0s!important}}
 @media(max-width:900px){.weekly-chart-wrap{height:132px}}
@@ -1192,6 +1191,16 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
 .cloud-sync-button:hover{border-color:#bdcfc2;background:#f2f6f3;transform:translateY(-1px)}
 .cloud-sync-dialog{width:min(440px,calc(100vw - 28px));padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px rgba(38,54,44,.22)}
 .cloud-sync-dialog::backdrop{background:rgba(30,43,35,.34);backdrop-filter:blur(3px)}
+/* Keep transient surfaces on opacity and transform. Avoid repainting blur and
+   animating every child of a popup on lower-powered devices. */
+.dialog::backdrop,.cloud-sync-dialog::backdrop{backdrop-filter:none}
+.weekly-hover-card{transform:translateY(6px) scale(.985);transform-origin:18px 100%;transition:opacity .16s ease-out,transform .2s var(--motion-ease-out),visibility 0s linear .2s;will-change:auto}
+.weekly-hover-card.is-visible{transform:translateY(0) scale(1);transition:opacity .16s ease-out,transform .2s var(--motion-ease-out),visibility 0s;animation:none}
+.weekly-hover-card.is-visible .weekly-hover-subject{animation:none}
+.weekly-chart rect[data-bar]{transition:transform .16s ease-out}
+.weekly-chart rect[data-bar]:hover,.weekly-chart rect[data-bar]:focus-visible{filter:none}
+.timer-orbit.is-running .timer-ring-marker,.timer-orbit.is-running .timer-ring-progress{filter:none}
+html.theme-transition body,html.theme-transition .panel,html.theme-transition .focus-panel,html.theme-transition .goal-card,html.theme-transition .subject-card,html.theme-transition .dialog{transition:background-color .22s ease,color .22s ease,border-color .22s ease!important}
 .cloud-sync-dialog .dialog-head{margin-bottom:18px}
 .cloud-sync-dialog .dialog-head h2{margin:4px 0 6px;font:500 25px/1.1 var(--serif)}
 .cloud-sync-form{display:grid;gap:12px}
@@ -1536,16 +1545,16 @@ const Motion=(()=>{
 
   function stagger(elements,{delay=0,stagger=28,duration=270,y=9,x=0}={}){
     if(reduce())return [];
-    return Array.from(elements||[]).map((element,index)=>
-      enter(element,{delay:delay+index*stagger,duration,y,x})
+    return Array.from(elements||[]).slice(0,8).map((element,index)=>
+      enter(element,{delay:delay+Math.min(index*stagger,120),duration,y,x})
     ).filter(Boolean);
   }
 
   function pulse(element,{duration=320,scale=1.025}={}){
     return play(element,[
-      {transform:"scale(1)",filter:"brightness(1)"},
-      {transform:"scale("+scale+")",filter:"brightness(1.035)",offset:.48},
-      {transform:"scale(1)",filter:"brightness(1)"}
+      {transform:"scale(1)"},
+      {transform:"scale("+scale+")",offset:.48},
+      {transform:"scale(1)"}
     ],{duration,easing:"cubic-bezier(.2,1,.35,1)"});
   }
 
@@ -1566,15 +1575,18 @@ const Motion=(()=>{
   function reconcile(container,previous,{stagger=24,duration=280}={}){
     if(!container)return;
     const children=Array.from(container.children);
+    // Read geometry in one pass before starting any animations.
+    const positions=children.map(child=>child.getBoundingClientRect());
     let inserted=0;
-    children.forEach(child=>{
+    children.forEach((child,index)=>{
       const key=child.dataset.motionKey;
       const before=key&&previous?previous.get(key):null;
       if(!before){
-        enter(child,{delay:inserted++*stagger,duration,y:10});
+        if(inserted<8)enter(child,{delay:Math.min(inserted*stagger,120),duration,y:10});
+        inserted++;
         return;
       }
-      const after=child.getBoundingClientRect();
+      const after=positions[index];
       const dx=before.rect.left-after.left;
       const dy=before.rect.top-after.top;
       if(Math.abs(dx)>1||Math.abs(dy)>1){
@@ -1668,7 +1680,7 @@ const Motion=(()=>{
 })();
 
 function syncMotionPreference(){
-  try{motionPreference=localStorage.getItem("study-orbit-motion")==="system"?"system":"full";}catch{motionPreference="full";}
+  try{motionPreference=localStorage.getItem("study-orbit-motion")==="full"?"full":"system";}catch{motionPreference="system";}
   const button=$("motionToggle");
   document.documentElement.dataset.motion=motionPreference;
   if(!button)return;
@@ -2090,14 +2102,9 @@ function openDialogAnimated(dialog,source){
     dialog.style.transformOrigin=originX+"% "+originY+"%";
   }else dialog.style.transformOrigin="50% 50%";
   Motion.play(dialog,[
-    {opacity:0,transform:"translateY(17px) scale(.955)"},
+    {opacity:0,transform:"translateY(8px) scale(.985)"},
     {opacity:1,transform:"translateY(0) scale(1)"}
-  ],{duration:380,easing:"cubic-bezier(.16,1,.3,1)"});
-  const inner=dialog.querySelector(".dialog-inner");
-  if(inner){
-    Motion.enter(inner,{delay:35,duration:330,y:11,scale:.99});
-    Motion.stagger(Array.from(inner.children),{delay:70,stagger:26,duration:260,y:7});
-  }
+  ],{duration:210,easing:"cubic-bezier(.22,1,.36,1)"});
 }
 
 function openDeleteConfirmation(id,row,source){
@@ -2232,7 +2239,7 @@ function renderCalendar(animateMonth=false){
     +"  |  "+totalSessions+" completed "+(totalSessions===1?"session":"sessions")
     +"  |  "+formatMinutes(total)+" focus time";
   if(animateMonth){
-    Motion.stagger(grid.querySelectorAll(".calendar-day"),{delay:55,stagger:11,duration:230,x:calendarDirection*8,y:5});
+    Motion.play(grid,[{opacity:.65,transform:"translateX("+calendarDirection*5+"px)"},{opacity:1,transform:"translateX(0)"}],{duration:170});
   }
   renderCalendarDetails(animateMonth);
 }
