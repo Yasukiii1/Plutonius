@@ -6,13 +6,13 @@ import { JSDOM, VirtualConsole } from "jsdom";
 const planner = await readFile(new URL("../desktop/planner.js", import.meta.url), "utf8");
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="repeat.js?v=2"></script>', "<script>" + repeat + "</script>")
+  .replace('<script src="planner.js?v=2"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="repeat.js?v=2"></script>', "<script>" + webRepeat + "</script>")
+  .replace('<script src="planner.js?v=2"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html) {
   const errors = [];
