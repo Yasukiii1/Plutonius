@@ -1210,6 +1210,23 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 .cloud-account-email{margin:0 0 12px;color:var(--ink-2);font-size:13px}
 @media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
+.timer-mode-tools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.timer-edit{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;transition:background .18s,color .18s,border-color .18s}
+.timer-edit:hover{background:var(--sage-soft);border-color:var(--sage);color:var(--ink)}
+.timer-edit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.timer-settings-dialog .dialog-inner{padding:24px}
+.timer-settings-dialog .dialog-head h2{font:500 30px/1.15 var(--serif);letter-spacing:-.035em}
+.timer-settings-dialog .dialog-head p{font-size:12px;line-height:1.5;color:var(--muted)}
+.timer-setting-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.timer-setting-row label{display:block;color:var(--ink);font-size:14px;font-weight:700}
+.timer-setting-row small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.timer-stepper{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2)}
+.timer-stepper button{width:29px;height:30px;border:0;border-radius:7px;background:var(--surface);color:var(--ink);font-size:18px}
+.timer-stepper input{width:44px;padding:3px 0;border:0;background:transparent;color:var(--ink);font:600 15px var(--mono);text-align:center;appearance:textfield}
+.timer-stepper input::-webkit-inner-spin-button,.timer-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+.timer-settings-dialog .dialog-actions{display:flex;align-items:center;gap:8px;margin-top:18px}
+.timer-defaults{margin-right:auto;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+@media(max-width:800px){.timer-mode-tools{width:100%}.timer-settings-dialog .dialog-inner{padding:18px}}
 </style>
 <link rel="stylesheet" href="planner.css?v=6">
 <script src="supabase-config.js"></script>
@@ -1257,9 +1274,12 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
         <section class="focus-panel" id="focus" aria-label="Pomodoro focus timer">
           <div class="focus-head">
             <div class="section-kicker"><span class="kicker-dot"></span> FOCUS STUDIO <span id="timerStatus" class="mono-label">READY</span><span class="section-clock-separator" aria-hidden="true">·</span><time class="section-clock" id="localClock" aria-label="Current local time">--:--</time></div>
+            <div class="timer-mode-tools">
             <div class="mode-switch" role="group" aria-label="Timer mode">
               <button class="mode-button active" id="focusMode" type="button" aria-pressed="true">Focus <span>25 min</span></button>
               <button class="mode-button" id="breakMode" type="button" aria-pressed="false">Rest <span>5 min</span></button>
+            </div>
+            <button class="timer-edit" id="timerEdit" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20Z M14.5 6l3.5 3.5"/></svg>Edit timer</button>
             </div>
           </div>
           <div class="focus-main">
@@ -1413,6 +1433,22 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 </div>
 
 
+<dialog class="dialog timer-settings-dialog" id="timerSettingsDialog" aria-labelledby="timerSettingsTitle">
+  <form class="dialog-inner" id="timerSettingsForm">
+    <div class="dialog-head"><div><div class="eyebrow">FOCUS STUDIO</div><h2 id="timerSettingsTitle">Timer settings</h2><p>Set the length of your focus and rest sessions.</p></div><button class="dialog-close" type="button" data-close="timerSettingsDialog" aria-label="Close timer settings">×</button></div>
+    <div class="timer-setting-row">
+      <div><label for="focusMinutes">Study time</label><small>Length of a focus session</small></div>
+      <div class="timer-stepper"><button type="button" data-timer-field="focusMinutes" data-step="-1" aria-label="Decrease study time">−</button><input id="focusMinutes" type="number" min="1" max="180" step="1" required><button type="button" data-timer-field="focusMinutes" data-step="1" aria-label="Increase study time">+</button></div>
+    </div>
+    <div class="timer-setting-row">
+      <div><label for="restMinutes">Rest time</label><small>Length of a rest session</small></div>
+      <div class="timer-stepper"><button type="button" data-timer-field="restMinutes" data-step="-1" aria-label="Decrease rest time">−</button><input id="restMinutes" type="number" min="1" max="180" step="1" required><button type="button" data-timer-field="restMinutes" data-step="1" aria-label="Increase rest time">+</button></div>
+    </div>
+    <p class="timer-settings-note">Minutes. Changes apply to the next session if a timer is already started.</p>
+    <div class="dialog-actions"><button class="timer-defaults" id="timerDefaults" type="button">Restore defaults</button><button class="secondary-button" type="button" data-close="timerSettingsDialog">Cancel</button><button class="primary-button" type="submit">Save settings</button></div>
+  </form>
+</dialog>
+
 <dialog class="dialog schedule-dialog" id="scheduleDialog" aria-labelledby="scheduleDialogTitle">
   <form class="dialog-inner" id="scheduleForm">
     <div class="dialog-head"><div><div class="planner-dialog-kicker" id="scheduleDialogKicker">STUDY PLANNER</div><h2 id="scheduleDialogTitle">Add a study block</h2><p>Plan a subject and a time.</p></div><button class="dialog-close" type="button" data-close="scheduleDialog" aria-label="Close">×</button></div>
@@ -1560,7 +1596,7 @@ const escapeText=value=>String(value==null?"":value);
 const formatMinutes=value=>{const n=Math.max(0,Math.round(Number(value)||0));const h=Math.floor(n/60),m=n%60;return h?(m?h+"h "+m+"m":h+"h"):m+"m"};
 const formatTime=value=>{if(!value)return"";const p=value.split(":");const d=new Date(2000,0,1,Number(p[0]),Number(p[1]));return d.toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"})};
 function paintLocalClock(){const clock=$("localClock");if(clock)clock.textContent=new Date().toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"});}
-const defaults=()=>({schemaVersion:4,goal:120,tasks:[],schedule:[],sessions:[],subjects:DEFAULT_SUBJECTS.map(subject=>({...subject})),legacyLogs:{},completedByDay:{},timer:{mode:"focus",remainingSeconds:FOCUS_SECONDS,running:false,endsAt:null,startedAt:null,durationMinutes:25,subjectId:"math",taskId:"",scheduleId:""},selectedDate:todayKey()});
+const defaults=()=>({schemaVersion:4,goal:120,tasks:[],schedule:[],sessions:[],subjects:DEFAULT_SUBJECTS.map(subject=>({...subject})),legacyLogs:{},completedByDay:{},timer:{mode:"focus",remainingSeconds:FOCUS_SECONDS,running:false,endsAt:null,startedAt:null,durationMinutes:25,focusMinutes:25,restMinutes:5,subjectId:"math",taskId:"",scheduleId:""},selectedDate:todayKey()});
 let state=defaults();
 let timerInterval=null;
 let selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -1845,7 +1881,12 @@ function loadState(){
   if(!SUBJECTS.length)SUBJECTS=DEFAULT_SUBJECTS.map(subject=>({...subject}));
   state.subjects=SUBJECTS;
   state.goal=Math.min(600,Math.max(15,Number(state.goal)||120));
-  state.timer={...defaults().timer,...state.timer};
+  const legacyTimer=state.timer;
+  state.timer={...defaults().timer,...legacyTimer};
+  state.timer.focusMinutes=validTimerMinutes(legacyTimer.focusMinutes,25);
+  state.timer.restMinutes=validTimerMinutes(legacyTimer.restMinutes,5);
+  if(!("focusMinutes" in legacyTimer)&&state.timer.mode==="break")state.timer.durationMinutes=5;
+  state.timer.durationMinutes=validTimerMinutes(state.timer.durationMinutes,state.timer.mode==="focus"?state.timer.focusMinutes:state.timer.restMinutes);
   state.timer.subjectId=state.timer.subjectId||"math";
 }
 function saveState(){
@@ -1882,7 +1923,7 @@ function loadSupabaseSdk(){
 }
 function hasUsefulLocalState(){
   const base=defaults();
-  return !!(state.tasks?.length||state.schedule?.length||state.sessions?.length||Object.keys(state.legacyLogs||{}).length||Object.keys(state.completedByDay||{}).length||state.timer?.running||state.timer?.startedAt||Number(state.goal)!==Number(base.goal)||JSON.stringify(state.subjects)!==JSON.stringify(base.subjects));
+  return !!(state.tasks?.length||state.schedule?.length||state.sessions?.length||Object.keys(state.legacyLogs||{}).length||Object.keys(state.completedByDay||{}).length||state.timer?.running||state.timer?.startedAt||state.timer?.focusMinutes!==base.timer.focusMinutes||state.timer?.restMinutes!==base.timer.restMinutes||Number(state.goal)!==Number(base.goal)||JSON.stringify(state.subjects)!==JSON.stringify(base.subjects));
 }
 function applyCloudState(remote){
   if(!remote||typeof remote!=="object"||Array.isArray(remote))throw new Error("The cloud copy is not a valid Plutonius state.");
@@ -2633,13 +2674,35 @@ function renderAll(){
   renderStats();renderSchedule();renderSubjects();renderCalendar();paintTimer();
 }
 function timerIsRunning(){return !!state.timer.running;}
+function validTimerMinutes(value,fallback){
+  const n=Number(value);
+  return Number.isInteger(n)&&n>=1&&n<=180?n:fallback;
+}
+function phaseMinutes(mode){return mode==="focus"?state.timer.focusMinutes:state.timer.restMinutes;}
+function openTimerSettings(source){
+  $("focusMinutes").value=state.timer.focusMinutes;
+  $("restMinutes").value=state.timer.restMinutes;
+  openDialogAnimated($("timerSettingsDialog"),source);
+}
+function saveTimerSettings(){
+  const focus=validTimerMinutes($("focusMinutes").value,0),rest=validTimerMinutes($("restMinutes").value,0);
+  if(!focus||!rest)return;
+  const t=state.timer;t.focusMinutes=focus;t.restMinutes=rest;
+  // Keep an in-progress or paused session intact until it is reset or completed.
+  if(!t.startedAt&&!t.running){
+    t.durationMinutes=phaseMinutes(t.mode);
+    t.remainingSeconds=t.durationMinutes*60;
+  }
+  persistTimer();paintTimer();
+  closeDialogAnimated($("timerSettingsDialog"));showToast("Timer settings saved.");
+}
 function currentRemaining(){
   if(state.timer.running&&state.timer.endsAt)return Math.max(0,Math.ceil((state.timer.endsAt-Date.now())/1000));
   return Math.max(0,Number(state.timer.remainingSeconds)||0);
 }
 function persistTimer(){saveState();}
 function paintTimer(){
-  const t=state.timer,remaining=currentRemaining(),duration=t.mode==="focus"?(Number(t.durationMinutes)||25)*60:BREAK_SECONDS;
+  const t=state.timer,remaining=currentRemaining(),duration=(Number(t.durationMinutes)||phaseMinutes(t.mode))*60;
   const percent=Math.min(100,Math.max(0,(1-remaining/duration)*100));
   const preciseRemaining=t.running&&t.endsAt?Math.max(0,(t.endsAt-Date.now())/1000):remaining;
   const ringPercent=Math.min(100,Math.max(0,(1-preciseRemaining/duration)*100));
@@ -2650,7 +2713,10 @@ function paintTimer(){
     Motion.enter($("timerStart"),{duration:190,y:4,scale:.99});
   }
   $("timerStatus").textContent=t.running?(t.mode==="focus"?"FOCUSING":"RESTING"):"READY";
-  $("timerHint").textContent=t.mode==="focus"?(t.durationMinutes||25)+" minutes of focus · 5 minutes of rest":"A short rest before the next focus block";
+  $("timerHint").textContent=t.mode==="focus"?(t.durationMinutes||t.focusMinutes)+" minutes of focus · "+t.restMinutes+" minutes of rest":
+    (t.durationMinutes||t.restMinutes)+" minutes of rest · "+t.focusMinutes+" minutes of focus";
+  $("focusMode").querySelector("span").textContent=t.focusMinutes+" min";
+  $("breakMode").querySelector("span").textContent=t.restMinutes+" min";
   $("focusMode").classList.toggle("active",t.mode==="focus");
   $("breakMode").classList.toggle("active",t.mode==="break");
   $("focusMode").parentElement.dataset.mode=t.mode;
@@ -2688,14 +2754,15 @@ function pauseTimer(){
 function resetTimer(){
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
   state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
-  state.timer.remainingSeconds=state.timer.mode==="focus"?(Number(state.timer.durationMinutes)||25)*60:BREAK_SECONDS;
+  state.timer.durationMinutes=phaseMinutes(state.timer.mode);
+  state.timer.remainingSeconds=state.timer.durationMinutes*60;
   persistTimer();paintTimer();renderSubjects();renderStats();renderCalendar();
   Motion.pulse($("timerOrbit"),{duration:360,scale:1.012});
 }
 function setTimerMode(mode){
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
-  state.timer.mode=mode;state.timer.durationMinutes=25;state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
-  state.timer.remainingSeconds=mode==="focus"?FOCUS_SECONDS:BREAK_SECONDS;
+  state.timer.mode=mode;state.timer.durationMinutes=phaseMinutes(mode);state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
+  state.timer.remainingSeconds=state.timer.durationMinutes*60;
   persistTimer();paintTimer();renderSubjects();renderStudyBlockSelect();renderStats();renderCalendar();
   Motion.pulse($("timerOrbit"),{duration:360,scale:1.012});
 }
@@ -2731,10 +2798,10 @@ function finishTimer(){
     const date=todayKey();
     state.sessions.push({id:makeId(),mode:"focus",subjectId:finished.subjectId||"math",taskId:finished.taskId||"",scheduleId:finished.scheduleId||"",startedAt,completedAt:new Date().toISOString(),date,durationMinutes:Number(finished.durationMinutes)||25});
     showToast("Focus session saved. Take a short rest.");
-    state.timer.mode="break";state.timer.durationMinutes=25;state.timer.remainingSeconds=BREAK_SECONDS;
+    state.timer.mode="break";state.timer.durationMinutes=state.timer.restMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;
   }else{
     showToast("Break complete. Ready for another session?");
-    state.timer.mode="focus";state.timer.durationMinutes=25;state.timer.remainingSeconds=FOCUS_SECONDS;
+    state.timer.mode="focus";state.timer.durationMinutes=state.timer.focusMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;
   }
   state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
   persistTimer();renderStats();renderSubjects();renderCalendar();renderStudyBlockSelect();paintTimer();
@@ -2771,6 +2838,13 @@ function bindEvents(){
   $("breakMode").addEventListener("click",()=>{if(state.timer.mode!=="break")setTimerMode("break");});
   $("timerStart").addEventListener("click",startTimer);
   $("timerReset").addEventListener("click",resetTimer);
+  $("timerEdit").addEventListener("click",()=>openTimerSettings($("timerEdit")));
+  document.querySelectorAll("[data-timer-field]").forEach(button=>button.addEventListener("click",()=>{
+    const input=$(button.dataset.timerField),step=Number(button.dataset.step);
+    input.value=String(Math.max(1,Math.min(180,(Number(input.value)||1)+step)));
+  }));
+  $("timerDefaults").addEventListener("click",()=>{$("focusMinutes").value=25;$("restMinutes").value=5;});
+  $("timerSettingsForm").addEventListener("submit",event=>{event.preventDefault();saveTimerSettings();});
   $("scheduleDate").addEventListener("change",()=>{state.selectedDate=$("scheduleDate").value||todayKey();saveState();renderSchedule();});
   $("previousMonth").addEventListener("click",()=>changeCalendarMonth(-1));
   $("nextMonth").addEventListener("click",()=>changeCalendarMonth(1));

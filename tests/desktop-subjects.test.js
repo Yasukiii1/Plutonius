@@ -449,3 +449,60 @@ test("phone quick planner stays open and recenters when the keyboard changes the
     app.dom.window.close();
   }
 });
+
+test("timer settings persist and apply to focus, rest and reset", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const read = () => JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+  try {
+    byId("timerEdit").click();
+    assert.equal(byId("timerSettingsDialog").open, true);
+    assert.equal(byId("focusMinutes").value, "25");
+    assert.equal(byId("restMinutes").value, "5");
+    byId("focusMinutes").value = "40";
+    byId("restMinutes").value = "10";
+    byId("timerSettingsForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(byId("timerClock").textContent, "40:00");
+    assert.equal(read().timer.focusMinutes, 40);
+    byId("breakMode").click();
+    assert.equal(byId("timerClock").textContent, "10:00");
+    byId("timerReset").click();
+    assert.equal(byId("timerClock").textContent, "10:00");
+    byId("focusMode").click();
+    byId("timerStart").click();
+    const duration = read().timer.durationMinutes;
+    byId("timerEdit").click();
+    byId("timerDefaults").click();
+    byId("timerSettingsForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(read().timer.durationMinutes, duration);
+    assert.equal(read().timer.focusMinutes, 25);
+    byId("timerReset").click();
+    assert.equal(byId("timerClock").textContent, "25:00");
+    assert.deepEqual(app.errors, []);
+    const reload = openDashboard(window.localStorage.getItem("study-orbit-v4"), webHtml);
+    try {
+      assert.equal(reload.document.getElementById("timerClock").textContent, "25:00");
+      assert.deepEqual(reload.errors, []);
+    } finally { reload.dom.window.close(); }
+  } finally { app.dom.window.close(); }
+});
+
+test("completed phases use the configured next duration", () => {
+  const timer = { mode: "focus", durationMinutes: 40, focusMinutes: 40, restMinutes: 8,
+    running: true, startedAt: new Date(Date.now() - 2400000).toISOString(), endsAt: Date.now() - 1000 };
+  const focus = openDashboard(JSON.stringify({ timer }), webHtml);
+  try {
+    const saved = JSON.parse(focus.window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.sessions[0].durationMinutes, 40);
+    assert.equal(saved.timer.mode, "break");
+    assert.equal(focus.document.getElementById("timerClock").textContent, "08:00");
+    Object.assign(saved.timer, { running: true, startedAt: new Date().toISOString(), endsAt: Date.now() - 1000 });
+    const rest = openDashboard(JSON.stringify(saved), webHtml);
+    try {
+      assert.equal(rest.document.getElementById("timerClock").textContent, "40:00");
+      assert.deepEqual(rest.errors, []);
+    } finally { rest.dom.window.close(); }
+    assert.deepEqual(focus.errors, []);
+  } finally { focus.dom.window.close(); }
+});
