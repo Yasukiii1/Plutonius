@@ -1586,7 +1586,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 </dialog>
 
 <script src="repeat.js?v=4"></script>
-<script src="planner.js?v=11"></script>
+<script src="planner.js?v=12"></script>
 <script>
 (function(){
 "use strict";
@@ -2281,12 +2281,10 @@ function renderSchedule(){
       const done=el("button","icon-button",item.done?"↶":"✓");done.type="button";done.title=item.done?"Mark as planned":"Mark as completed";done.setAttribute("aria-label",done.title);done.addEventListener("click",()=>{if(!canCreate)return;item.done=!item.done;saveState();renderSchedule();});
       const edit=el("button","icon-button","✎");edit.type="button";edit.title="Edit block";edit.setAttribute("aria-label","Edit "+item.title);edit.addEventListener("click",()=>{
         if(!canCreate)return;
-        if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;}
         openScheduleDialog(item.id,edit);
       });
       const del=el("button","icon-button danger","×");del.type="button";del.title="Delete block";del.setAttribute("aria-label","Delete "+item.title);del.addEventListener("click",()=>{
         if(!canCreate)return;
-        if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){showToast("This block is linked to your active focus session. Reset or finish the session before deleting it.");return;}
         openDeleteConfirmation(item.id,row,del);
       });
       actions.append(done,edit,del);
@@ -2353,16 +2351,12 @@ function confirmDeleteStudyBlock(){
   if(!id)return;
   const item=state.schedule.find(s=>s.id===id);
   if(!item){deleteTargetId=null;closeDialogAnimated($("confirmDialog"));return;}
-  if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===id){
-    closeDialogAnimated($("confirmDialog"));
-    showToast("This block is linked to your active focus session. Reset or finish the session before deleting it.");
-    return;
-  }
   const row=Array.from($("scheduleList").children).find(child=>child.dataset.motionKey===id);
   deleteTargetId=null;
   closeDialogAnimated($("confirmDialog"));
   Motion.remove(row,()=>{
     repeats?.removeOccurrence(item);
+    if(state.timer.scheduleId===id)state.timer.scheduleId="";
     state.schedule=state.schedule.filter(s=>s.id!==id);
     saveState();renderSchedule();showToast("Study block deleted.");
   });
@@ -2371,9 +2365,6 @@ function confirmDeleteStudyBlock(){
 function openScheduleDialog(id,source,plannedDay,draft=null){
   const item=state.schedule.find(s=>s.id===id);
   const day=item?item.date:(plannedDay||$("scheduleDate").value||todayKey());
-  if(item&&state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===id){
-    showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;
-  }
   if(!day)return;
   $("scheduleId").value=item?item.id:"";
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
@@ -2414,10 +2405,6 @@ function saveQuickBlock(draft){
 function openStudyBlockDetails(id,source){
   const item=state.schedule.find(block=>block.id===id);
   if(!item)return;
-  if(state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===item.id){
-    showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");
-    return;
-  }
   $("studyBlockDetailsId").value=item.id;
   $("studyBlockDetailsTitle").value=item.title||"";
   $("studyBlockDetailsDescription").value=item.description||"";
@@ -3112,7 +3099,6 @@ function initialize(){
     ensureRepeats:(from,to)=>repeats.ensure(from,to), getSubjects:()=>SUBJECTS, saveQuickBlock,blockColor,blockPatternImage,
     openScheduleDialog, openDeleteConfirmation, showToast,
     update:()=>{saveState();renderSchedule();},
-    isActiveBlock:id=>state.timer.mode==="focus"&&!!state.timer.startedAt&&state.timer.scheduleId===id
   });
   renderAll();
   restoreTimer();

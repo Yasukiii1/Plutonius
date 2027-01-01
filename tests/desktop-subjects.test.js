@@ -7,12 +7,31 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=11"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=12"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=11"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=12"></script>', "<script>" + webPlanner + "</script>");
+
+test("calendar blocks remain editable after restoring a focus timer", () => {
+  const now=new Date();
+  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+  const app = openDashboard(JSON.stringify({
+    schemaVersion: 4,
+    schedule: [{id:"linked",title:"Revision",subjectId:"math",date:today,time:"12:00",durationMinutes:45}],
+    timer: {mode:"focus",subjectId:"math",scheduleId:"linked",startedAt:now.toISOString(),running:false}
+  }), webHtml);
+  try {
+    const {document}=app;
+    document.getElementById("plannerTab").click();
+    document.querySelector('[data-planner-mode="day"]').click();
+    document.querySelector("#plannerGrid .planner-block").click();
+    assert.equal(document.getElementById("scheduleDialog").open,true);
+    assert.equal(document.getElementById("scheduleTitle").value,"Revision");
+    assert.deepEqual(app.errors,[]);
+  } finally { app.dom.window.close(); }
+});
 
 function openDashboard(savedState, markup = html, configure) {
   const errors = [];

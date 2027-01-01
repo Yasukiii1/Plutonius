@@ -1,7 +1,7 @@
 /* Desktop calendar. Study blocks share the dashboard's existing local state. */
 function createDesktopPlanner(api){
   const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,ensureRepeats,
-    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock,blockColor,blockPatternImage}=api;
+    openScheduleDialog,openDeleteConfirmation,showToast,update,getSubjects,saveQuickBlock,blockColor,blockPatternImage}=api;
   const $=id=>document.getElementById(id);
   const node=(tag,cls,text)=>{
     const n=document.createElement(tag);
@@ -129,7 +129,6 @@ function createDesktopPlanner(api){
   function openBlock(id,source){
     const item=getState().schedule.find(b=>b.id===id);
     if(!item)return;
-    if(isActiveBlock(id)){showToast("Reset or finish the active focus session before editing this block.");return;}
     openScheduleDialog(id,source);
   }
   function chip(item){
@@ -193,7 +192,6 @@ function createDesktopPlanner(api){
         const done=button("",item.done?"Mark planned":"Mark done",()=>{item.done=!item.done;update();});
         const edit=button("","Edit",()=>openBlock(item.id,edit));
         const del=button("","Delete",()=>{
-          if(isActiveBlock(item.id)){showToast("Reset or finish the active focus session before deleting this block.");return;}
           openDeleteConfirmation(item.id,row,del);
         });
         actions.append(done,edit,del);row.append(actions);
@@ -292,7 +290,6 @@ function createDesktopPlanner(api){
     menu.append(
       action("Edit","m4 20 4-1 11-11-3-3L5 16Z M14 7l3 3",()=>openBlock(item.id,card)),
       action("Delete","M4 7h16 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 10v7 M14 10v7",()=>{
-        if(isActiveBlock(item.id)){showToast("Reset or finish the active focus session before deleting this block.");return;}
         openDeleteConfirmation(item.id,card,card);
       },true)
     );
@@ -341,7 +338,7 @@ function createDesktopPlanner(api){
       if(suppressCard===card){event.preventDefault();event.stopImmediatePropagation();suppressCard=null;}
     },true);
     card.addEventListener("pointerdown",event=>{
-      if(event.button!==0||gesture||isActiveBlock(item.id))return;
+      if(event.button!==0||gesture)return;
       clearGridMotion();
       const rect=card.getBoundingClientRect(),kind=edgeAt(event.clientY,rect);
       const [h,m]=String(item.time||"00:00").split(":").map(Number);
