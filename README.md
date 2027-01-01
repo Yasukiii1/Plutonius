@@ -2,6 +2,8 @@
 
 Plutonius is a local study planner and focus dashboard for Windows, built with Tauri 2 and Rust.
 
+The browser version is available at https://yasukiii1.github.io/Plutonius/. Study data stays in the local storage of the browser where it is entered; it is not shared between devices or users.
+
 ## Features
 
 - Plan, complete, edit, and remove study blocks.
