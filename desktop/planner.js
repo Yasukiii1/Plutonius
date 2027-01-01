@@ -1,7 +1,7 @@
 /* Desktop calendar. Study blocks share the dashboard's existing local state. */
 function createDesktopPlanner(api){
   const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,ensureRepeats,
-    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock}=api;
+    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock}=api;
   const $=id=>document.getElementById(id);
   const node=(tag,cls,text)=>{
     const n=document.createElement(tag);
@@ -15,7 +15,8 @@ function createDesktopPlanner(api){
   const shift=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
   const monday=d=>shift(d,-((d.getDay()+6)%7));
   const fmt=(d,options)=>d.toLocaleDateString("en-GB",options);
-  let selected=todayKey(),mode="month",workspace="study",transition=0;
+  let selected=todayKey(),mode="month",workspace="study",animations=[],transition=0;
+  let slotSource=null,slotAnchor=null;
   const itemsFor=key=>getState().schedule.filter(b=>b.date===key)
     .sort((a,b)=>String(a.time).localeCompare(String(b.time)));
   const color=(element,id)=>{
@@ -23,7 +24,7 @@ function createDesktopPlanner(api){
     if(c)element.style.setProperty("--block-color",c);
   };
   function selectDate(key){
-    selected=key;refresh(true);
+    closeQuick(false);selected=key;refresh(true);
   }
   function openBlock(id,source){
     const item=getState().schedule.find(b=>b.id===id);
@@ -94,6 +95,64 @@ function createDesktopPlanner(api){
     $("plannerAdd").disabled=selected<todayKey();
     $("plannerAdd").title=selected<todayKey()?"Past days are view-only":"Plan a study block for the selected day";
   }
+  function closeQuick(restore=true){
+    const popup=$("quickBlock");
+    if(popup.hidden)return;
+    popup.hidden=true;
+    const source=slotSource;slotSource=null;slotAnchor=null;
+    source?.classList.remove("is-slot-active");
+    if(restore)source?.focus({preventScroll:true});
+  }
+  function openQuick(day,time,source,event){
+    if(day<todayKey()){showToast("Past days are view-only.");return;}
+    closeQuick(false);
+    selected=day;agenda();
+    document.querySelectorAll(".planner-day-heading").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.date===day)));
+    document.querySelectorAll(".planner-track").forEach(t=>t.classList.toggle("is-selected-day",t.dataset.date===day));
+    slotSource=source;source.classList.add("is-slot-active");
+    $("quickTitle").value="";
+    $("quickDay").min=todayKey();$("quickDay").value=day;$("quickTime").value=time;
+    $("quickDuration").value="25";
+    const subjects=$("quickSubject");subjects.replaceChildren();
+    getSubjects().forEach(s=>{const o=node("option","",s.name);o.value=s.id;subjects.append(o);});
+    const preferred=getState().timer?.subjectId;
+    if(preferred)subjects.value=preferred;
+    const popup=$("quickBlock");popup.hidden=false;
+    const rect=source.getBoundingClientRect(),box=popup.getBoundingClientRect();
+    slotAnchor={top:rect.top,left:rect.left};
+    const x=event.detail?event.clientX:rect.left+Math.min(60,rect.width/2);
+    const y=event.detail?event.clientY:rect.top;
+    const width=box.width||320,height=box.height||300;
+    const left=x+14+width<=window.innerWidth-12?x+14:x-width-14;
+    popup.style.left=Math.max(12,Math.min(left,window.innerWidth-width-12))+"px";
+    popup.style.top=Math.max(12,Math.min(y-20,window.innerHeight-height-12))+"px";
+    $("quickTitle").focus({preventScroll:true});
+  }
+  function quickDraft(){
+    return {title:$("quickTitle").value,date:$("quickDay").value,time:$("quickTime").value,
+      subjectId:$("quickSubject").value,durationMinutes:Number($("quickDuration").value)};
+  }
+  $("quickClose").addEventListener("click",()=>closeQuick());
+  $("quickBlockForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    if(saveQuickBlock(quickDraft()))closeQuick(false);
+    else showToast("Enter a title and a valid date, time and subject.");
+  });
+  $("quickMore").addEventListener("click",()=>{
+    const draft=quickDraft(),source=slotSource;
+    if(!draft.date||draft.date<todayKey()||!draft.time){showToast("Choose a valid date and time.");return;}
+    closeQuick(false);openScheduleDialog("",source,draft.date,draft);
+  });
+  document.addEventListener("pointerdown",event=>{
+    if(!$("quickBlock").hidden&&!$("quickBlock").contains(event.target)&&!event.target.closest(".planner-slot"))closeQuick(false);
+  });
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("quickBlock").hidden){event.preventDefault();closeQuick();}});
+  $("plannerGrid").addEventListener("scroll",()=>{
+    if(!slotSource||!slotAnchor)return;
+    const rect=slotSource.getBoundingClientRect();
+    if(Math.abs(rect.top-slotAnchor.top)>1||Math.abs(rect.left-slotAnchor.left)>1)closeQuick(false);
+  },{passive:true});
+  window.addEventListener("resize",()=>closeQuick(false));
   function timeGrid(){
     const d=parseDate(selected),start=mode==="week"?monday(d):d;
     const days=Array.from({length:mode==="week"?7:1},(_,i)=>shift(start,i));
@@ -101,14 +160,37 @@ function createDesktopPlanner(api){
     grid.append(node("div","planner-week-head","Time"));
     days.forEach(day=>{
       const head=node("div","planner-week-head"),key=todayKey(day);
-      const b=button("",fmt(day,{weekday:"short",day:"numeric"}),()=>selectDate(key));
+      const b=button("planner-day-heading","",()=>selectDate(key));
+      b.dataset.date=key;
+      b.append(node("small","",fmt(day,{weekday:"short"})),node("strong","",day.getDate()));
+      if(key===todayKey())b.classList.add("is-today");
       b.setAttribute("aria-pressed",String(key===selected));head.append(b);grid.append(head);
     });
     const hours=node("div","planner-hours");
     for(let h=0;h<24;h++)hours.append(node("span","",String(h).padStart(2,"0")+":00"));
     grid.append(hours);
     days.forEach(day=>{
-      const track=node("div","planner-track");
+      const key=todayKey(day),track=node("div","planner-track"+(day.getDay()===0||day.getDay()===6?" is-weekend":""));
+      track.dataset.date=key;track.classList.toggle("is-selected-day",key===selected);
+      for(let hour=0;hour<24;hour++){
+        const slot=button("planner-slot","",event=>{
+          const rect=slot.getBoundingClientRect();
+          const fraction=event.detail===0?0:Math.max(0,Math.min(.999,(event.clientY-rect.top)/(rect.height||1)));
+          const minutes=Math.floor(fraction*4)*15;
+          const time=String(hour).padStart(2,"0")+":"+String(minutes).padStart(2,"0");
+          openQuick(key,time,slot,event);
+        });
+        slot.setAttribute("aria-label","Plan "+fmt(day,{weekday:"long",day:"numeric",month:"long"})+" at "+String(hour).padStart(2,"0")+":00");
+        slot.tabIndex=hour===8?0:-1;
+        slot.disabled=key<todayKey();
+        slot.addEventListener("keydown",event=>{
+          if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
+          event.preventDefault();
+          const next=track.children[hour+(event.key==="ArrowUp"?-1:1)];
+          if(next instanceof HTMLButtonElement)next.focus();
+        });
+        track.append(slot);
+      }
       const entries=itemsFor(todayKey(day)).map(item=>{
         const [h,m]=String(item.time||"00:00").split(":").map(Number);
         return {item,start:(h||0)*60+(m||0),length:Number(item.durationMinutes)||25};
@@ -121,8 +203,8 @@ function createDesktopPlanner(api){
       });
       entries.forEach(({item,start,length,lane})=>{
         const card=blockCard(item,true);
-        card.style.top=(start/60*32)+"px";
-        card.style.height=(Math.min(length,1440-start)/60*32)+"px";
+        card.style.top="calc(var(--hour-height) * "+start/60+")";
+        card.style.height="calc(var(--hour-height) * "+Math.min(length,1440-start)/60+")";
         card.style.left="calc("+lane/ends.length*100+"% + 2px)";
         card.style.width="calc("+100/ends.length+"% - 4px)";
         track.append(card);
@@ -145,35 +227,50 @@ function createDesktopPlanner(api){
     const wrap=$("plannerGrid"),oldScroll=wrap.scrollTop;
     wrap.replaceChildren(mode==="month"?monthGrid():timeGrid());
     wrap.classList.toggle("is-time-grid",mode!=="month");
-    if(mode!=="month")wrap.scrollTop=oldScroll||256;
+    if(mode!=="month")wrap.scrollTop=oldScroll||352;
     agenda();
   }
   function switchWorkspace(next){
     if(next===workspace)return;
+    closeQuick(false);
+    const previous=workspace;
     workspace=next;clearTimeout(transition);
     const study=$("studyView"),calendar=$("plannerView"),target=next==="study"?study:calendar;
     $("studyTab").setAttribute("aria-pressed",String(next==="study"));
     $("plannerTab").setAttribute("aria-pressed",String(next==="calendar"));
-    const visible=study.hidden?calendar:study;
-    [study,calendar].forEach(v=>v.classList.remove("is-entering","is-leaving"));
+    const visible=previous==="study"?study:calendar;
+    animations.forEach(a=>a.cancel());animations=[];
+    [study,calendar].forEach(v=>{
+      v.classList.remove("is-entering","is-leaving","workspace-exit-layer");
+      v.inert=false;v.removeAttribute("aria-hidden");
+      if(v!==visible)v.hidden=true;
+    });
     const finish=()=>{
+      animations.forEach(a=>a.cancel());animations=[];
       study.hidden=target!==study;calendar.hidden=target!==calendar;
-      [study,calendar].forEach(v=>v.classList.remove("is-leaving"));
-      if(target===calendar)refresh(true);
-      target.classList.add("is-entering");
-      transition=window.setTimeout(()=>target.classList.remove("is-entering"),300);
+      [study,calendar].forEach(v=>{v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
     };
-    if(visible===target||window.matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}
-    visible.classList.add("is-leaving");
-    transition=window.setTimeout(finish,140);
+    target.hidden=false;
+    if(target===calendar)refresh(true);
+    if(visible===target||!target.animate||window.matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}
+    visible.classList.add("workspace-exit-layer");visible.inert=true;visible.setAttribute("aria-hidden","true");
+    const timing={duration:320,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"};
+    animations=[
+      visible.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-6px)"}],timing),
+      target.animate([{opacity:0,transform:"translateY(9px)"},{opacity:1,transform:"translateY(0)"}],timing)
+    ];
+    const current=animations;
+    Promise.all(current.map(a=>a.finished)).then(()=>{if(animations===current){clearTimeout(transition);finish();}}).catch(()=>{});
+    transition=window.setTimeout(()=>{if(animations===current)finish();},380);
   }
   $("studyTab").addEventListener("click",()=>switchWorkspace("study"));
   $("plannerTab").addEventListener("click",()=>switchWorkspace("calendar"));
   $("plannerToday").addEventListener("click",()=>selectDate(todayKey()));
   document.querySelectorAll("[data-planner-mode]").forEach(b=>b.addEventListener("click",()=>{
-    mode=b.dataset.plannerMode;refresh(true);
+    closeQuick(false);mode=b.dataset.plannerMode;refresh(true);
   }));
   function navigate(n){
+    closeQuick(false);
     const d=parseDate(selected);
     if(mode==="month"){
       const first=new Date(d.getFullYear(),d.getMonth()+n,1);

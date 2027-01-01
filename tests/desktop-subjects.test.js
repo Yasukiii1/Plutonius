@@ -7,12 +7,12 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=2"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=2"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=3"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=2"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=2"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=3"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html) {
   const errors = [];
@@ -220,6 +220,56 @@ test("weekly series can be stopped from a future occurrence", () => {
     byId("scheduleDate").value = shift(start,14); change("scheduleDate");
     assert.equal(read().schedule.length, 2);
     assert.ok(!read().schedule.some(b => b.date === shift(start,14)));
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("a day time slot opens a prefilled quick planner and saves", async () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    await new Promise(resolve => window.setTimeout(resolve, 180));
+    document.querySelector('[data-planner-mode="day"]').click();
+    const slot = document.querySelectorAll(".planner-slot")[23];
+    slot.getBoundingClientRect = () => ({ top: 100, left: 20, width: 200, height: 48 });
+    slot.dispatchEvent(new window.MouseEvent("click", { bubbles: true, detail: 1, clientX: 70, clientY: 101 }));
+    assert.equal(byId("quickBlock").hidden, false);
+    assert.equal(byId("quickTime").value, "23:00");
+    assert.equal(byId("quickDay").value, byId("scheduleDate").value);
+    byId("quickTitle").value = "Late review";
+    byId("quickBlockForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(byId("quickBlock").hidden, true);
+    const saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule[0].title, "Late review");
+    assert.equal(saved.schedule[0].time, "23:00");
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("weekly quick planner transfers its date and time to full options", async () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    await new Promise(resolve => window.setTimeout(resolve, 180));
+    document.querySelector('[data-planner-mode="week"]').click();
+    const slot = document.querySelector(".planner-slot:not(:disabled)");
+    slot.click();
+    assert.equal(byId("quickBlock").hidden, false);
+    const day = byId("quickDay").value;
+    byId("quickTitle").value = "Weekly slot";
+    byId("quickMore").click();
+    assert.equal(byId("quickBlock").hidden, true);
+    assert.equal(byId("scheduleDialog").open, true);
+    assert.equal(byId("scheduleDay").value, day);
+    assert.equal(byId("scheduleTitle").value, "Weekly slot");
     assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();
