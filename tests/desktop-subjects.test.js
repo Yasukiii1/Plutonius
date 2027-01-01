@@ -4,10 +4,14 @@ import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 
 const planner = await readFile(new URL("../desktop/planner.js", import.meta.url), "utf8");
+const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
+  .replace('<script src="repeat.js"></script>', "<script>" + repeat + "</script>")
   .replace('<script src="planner.js"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
+const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
+  .replace('<script src="repeat.js"></script>', "<script>" + webRepeat + "</script>")
   .replace('<script src="planner.js"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html) {
@@ -145,6 +149,77 @@ test("calendar plans, edits, completes and removes a block using the shared sche
     await wait();
     assert.equal(byId("studyView").hidden, false);
     assert.equal(byId("plannerView").hidden, true);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("recurring blocks honor the end count and deleted occurrences stay deleted", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const change = id => byId(id).dispatchEvent(new window.Event("change", { bubbles: true }));
+  const read = () => JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+  const shift = (key, days) => {
+    const [y,m,d] = key.split("-").map(Number);
+    const date = new Date(y,m-1,d+days);
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  };
+  const visit = day => { byId("scheduleDate").value = day; change("scheduleDate"); };
+  try {
+    byId("quickAddSession").click();
+    const start = byId("scheduleDay").value;
+    byId("scheduleTitle").value = "Daily practice";
+    byId("repeatToggle").click();
+    byId("repeatFrequency").value = "daily"; change("repeatFrequency");
+    byId("repeatEnd").value = "count"; change("repeatEnd");
+    byId("repeatCount").value = "3";
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(read().repeatSeries.length, 1);
+    visit(shift(start,1)); assert.equal(read().schedule.length, 2);
+    document.querySelector("#scheduleList .danger").click();
+    byId("confirmDelete").click();
+    assert.equal(read().schedule.length, 1);
+    visit(shift(start,2)); assert.equal(read().schedule.length, 2);
+    visit(shift(start,3)); assert.equal(read().schedule.length, 2);
+    visit(shift(start,1)); assert.equal(read().schedule.length, 2);
+    assert.ok(!read().schedule.some(b => b.date === shift(start,1)));
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("weekly series can be stopped from a future occurrence", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const change = id => byId(id).dispatchEvent(new window.Event("change", { bubbles: true }));
+  const submit = () => byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  const read = () => JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+  const shift = (key, days) => {
+    const [y,m,d] = key.split("-").map(Number);
+    const date = new Date(y,m-1,d+days);
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  };
+  try {
+    byId("quickAddSession").click();
+    const start = byId("scheduleDay").value;
+    byId("scheduleTitle").value = "Weekly review";
+    byId("repeatToggle").click();
+    byId("repeatFrequency").value = "weekly"; change("repeatFrequency");
+    submit();
+    byId("scheduleDate").value = shift(start,7); change("scheduleDate");
+    assert.equal(read().schedule.length, 2);
+    document.querySelector("#scheduleList .icon-button[title='Edit block']").click();
+    byId("repeatToggle").click();
+    byId("repeatScope").value = "future"; change("repeatScope");
+    byId("repeatFrequency").value = "never"; change("repeatFrequency");
+    submit();
+    byId("scheduleDate").value = shift(start,14); change("scheduleDate");
+    assert.equal(read().schedule.length, 2);
+    assert.ok(!read().schedule.some(b => b.date === shift(start,14)));
     assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();

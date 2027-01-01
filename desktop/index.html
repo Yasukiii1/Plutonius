@@ -1425,7 +1425,22 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
       <div class="form-field"><label for="scheduleDay">DATE</label><input id="scheduleDay" type="date" required></div>
       <div class="form-field"><label for="scheduleTime">START TIME</label><input id="scheduleTime" type="time" required></div>
     </div>
-    <div class="dialog-actions"><button class="secondary-button" type="button" data-close="scheduleDialog">Cancel</button><button class="primary-button" type="submit">Save block</button></div>
+    <section class="repeat-panel" id="repeatPanel" aria-label="Repeat options" hidden>
+      <div class="repeat-row" id="repeatScopeRow" hidden><label for="repeatScope">Apply changes to</label><select id="repeatScope"><option value="single">This block only</option><option value="future">This and future blocks</option></select></div>
+      <p class="repeat-help" id="repeatScopeHelp" hidden>Future planned blocks in this series will be replaced. Completed blocks stay.</p>
+      <div class="repeat-row"><label for="repeatFrequency">Repeat</label><select id="repeatFrequency"><option value="never">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+      <div class="repeat-row" id="repeatIntervalRow" hidden><label for="repeatInterval">Every</label><input id="repeatInterval" type="number" min="1" max="99" value="1"></div>
+      <fieldset class="repeat-days" id="repeatDays" hidden><legend>On days</legend>
+        <label><input type="checkbox" value="0" aria-label="Monday">M</label><label><input type="checkbox" value="1" aria-label="Tuesday">T</label><label><input type="checkbox" value="2" aria-label="Wednesday">W</label><label><input type="checkbox" value="3" aria-label="Thursday">T</label><label><input type="checkbox" value="4" aria-label="Friday">F</label><label><input type="checkbox" value="5" aria-label="Saturday">S</label><label><input type="checkbox" value="6" aria-label="Sunday">S</label>
+      </fieldset>
+      <div class="repeat-row" id="repeatEndRow" hidden><label for="repeatEnd">Ends</label><select id="repeatEnd"><option value="never">Never</option><option value="date">On a date</option><option value="count">After occurrences</option></select></div>
+      <input id="repeatEndDate" type="date" aria-label="Last repeat date" hidden disabled>
+      <input id="repeatCount" type="number" min="1" max="999" value="10" aria-label="Number of occurrences" hidden disabled>
+    </section>
+    <div class="dialog-actions schedule-actions">
+      <button class="repeat-toggle" id="repeatToggle" type="button" aria-expanded="false" aria-controls="repeatPanel">↻ Repeat <span id="repeatSummary">Never</span></button>
+      <button class="secondary-button" type="button" data-close="scheduleDialog">Cancel</button><button class="primary-button" type="submit">Save block</button>
+    </div>
   </form>
 </dialog>
 
@@ -1495,6 +1510,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
   </div>
 </dialog>
 
+<script src="repeat.js"></script>
 <script src="planner.js"></script>
 <script>
 (function(){
@@ -1543,6 +1559,7 @@ let subjectDeleteTargetId=null;
 let themePreference="light";
 let themeTransitionTimer=null;
 let planner=null;
+let repeats=null;
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
 const Motion=(()=>{
@@ -1801,6 +1818,7 @@ function loadState(){
   }catch(error){state=defaults();showToast("Stored data could not be read. A fresh workspace was opened.");}
   if(!Array.isArray(state.tasks))state.tasks=[];
   if(!Array.isArray(state.schedule))state.schedule=[];
+  if(!Array.isArray(state.repeatSeries))state.repeatSeries=[];
   if(!Array.isArray(state.sessions))state.sessions=[];
   if(!state.legacyLogs||typeof state.legacyLogs!=="object")state.legacyLogs={};
   if(!state.completedByDay||typeof state.completedByDay!=="object")state.completedByDay={};
@@ -2067,6 +2085,8 @@ function renderStudyBlockSelect(){
   select.disabled=state.timer.mode==="focus"&&!!state.timer.startedAt;
 }
 function renderSchedule(){
+  const repeatDay=$("scheduleDate").value||todayKey();
+  repeats?.ensure(repeatDay,repeatDay);
   planner?.refresh();
   const list=$("scheduleList");
   const previous=Motion.capture(list);
@@ -2179,6 +2199,7 @@ function confirmDeleteStudyBlock(){
   deleteTargetId=null;
   closeDialogAnimated($("confirmDialog"));
   Motion.remove(row,()=>{
+    repeats?.removeOccurrence(item);
     state.schedule=state.schedule.filter(s=>s.id!==id);
     saveState();renderSchedule();showToast("Study block deleted.");
   });
@@ -2202,6 +2223,7 @@ function openScheduleDialog(id,source,plannedDay){
   $("scheduleDay").min=todayKey();
   $("scheduleDay").value=day;
   $("scheduleTime").value=item?item.time:new Date().toTimeString().slice(0,5);
+  repeats.open(item,day);
   openDialogAnimated($("scheduleDialog"),source);
   requestAnimationFrame(()=>$("scheduleTitle").focus({preventScroll:true}));
 }
@@ -2506,6 +2528,7 @@ function confirmDeleteSubject(){
   SUBJECTS=SUBJECTS.filter(item=>item.id!==id);
   if(state.timer.subjectId===id)state.timer.subjectId=SUBJECTS[0].id;
   if(state.schedule.some(item=>item.subjectId===id))state.schedule.forEach(item=>{if(item.subjectId===id)item.subjectId=state.timer.subjectId||SUBJECTS[0].id;});
+  state.repeatSeries.forEach(series=>{if(series.template?.subjectId===id)series.template.subjectId=state.timer.subjectId||SUBJECTS[0].id;});
   subjectDeleteTargetId=null;saveState();populateSubjectSelects();renderStudyBlockSelect();renderSchedule();renderSubjects();paintTimer();
   closeDialogAnimated($("subjectDeleteDialog"));showToast(subject.name+" removed from Your subjects.");
 }
@@ -2780,6 +2803,9 @@ function bindEvents(){
     const day=$("scheduleDay").value;
     if(!day||day<todayKey()||(old&&old.date<todayKey())){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
     const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
+    const rule=repeats.read(day);
+    if(!rule){showToast("Check the repeat interval, days and end date.");return;}
+    repeats.apply(item,old,rule.rule,rule.scope);
     if(id)state.schedule=state.schedule.map(s=>s.id===id?item:s);else state.schedule.push(item);
     state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;planner?.selectSavedDay(item.date);renderSchedule();
     closeDialogAnimated($("scheduleDialog"));
@@ -2850,8 +2876,10 @@ function initialize(){
   updateDateLabels();
   $("scheduleDate").value=state.selectedDate||todayKey();
   bindEvents();
+  repeats=createStudyRepeats({getState:()=>state,saveState,todayKey,parseDate,makeId});
   planner=createDesktopPlanner({
     getState:()=>state, todayKey, parseDate, subjectById, subjectName, formatTime, formatMinutes,
+    ensureRepeats:(from,to)=>repeats.ensure(from,to),
     openScheduleDialog, openDeleteConfirmation, showToast,
     update:()=>{saveState();renderSchedule();},
     isActiveBlock:id=>state.timer.mode==="focus"&&!!state.timer.startedAt&&state.timer.scheduleId===id

@@ -1,6 +1,6 @@
 /* Desktop calendar. Study blocks share the dashboard's existing local state. */
 function createDesktopPlanner(api){
-  const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,
+  const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,ensureRepeats,
     openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock}=api;
   const $=id=>document.getElementById(id);
   const node=(tag,cls,text)=>{
@@ -44,8 +44,10 @@ function createDesktopPlanner(api){
     ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(day=>head.append(node("span","",day)));
     for(let i=0;i<count;i++){
       const d=shift(start,i),key=todayKey(d),items=itemsFor(key);
+      if(d.getMonth()!==date.getMonth()){
+        const blank=node("div","planner-cell is-outside");blank.setAttribute("aria-hidden","true");grid.append(blank);continue;
+      }
       const cell=button("planner-cell","",()=>selectDate(key));
-      cell.classList.toggle("is-outside",d.getMonth()!==date.getMonth());
       cell.classList.toggle("is-selected",key===selected);
       cell.classList.toggle("is-today",key===todayKey());
       cell.setAttribute("aria-pressed",String(key===selected));
@@ -119,8 +121,8 @@ function createDesktopPlanner(api){
       });
       entries.forEach(({item,start,length,lane})=>{
         const card=blockCard(item,true);
-        card.style.top=(start/60*40)+"px";
-        card.style.height=(Math.min(length,1440-start)/60*40)+"px";
+        card.style.top=(start/60*32)+"px";
+        card.style.height=(Math.min(length,1440-start)/60*32)+"px";
         card.style.left="calc("+lane/ends.length*100+"% + 2px)";
         card.style.width="calc("+100/ends.length+"% - 4px)";
         track.append(card);
@@ -132,6 +134,9 @@ function createDesktopPlanner(api){
   function refresh(force=false){
     if(!force&&$("plannerView").hidden)return;
     const d=parseDate(selected),start=monday(d),end=shift(start,6);
+    const first=mode==="month"?new Date(d.getFullYear(),d.getMonth(),1):mode==="week"?start:d;
+    const last=mode==="month"?new Date(d.getFullYear(),d.getMonth()+1,0):mode==="week"?end:d;
+    ensureRepeats(todayKey(first),todayKey(last));
     $("plannerCaption").textContent={month:"MONTHLY OVERVIEW",week:"WEEKLY SCHEDULE",day:"DAILY FOCUS"}[mode];
     $("plannerPeriod").textContent=mode==="month"?fmt(d,{month:"long",year:"numeric"}):
       mode==="day"?fmt(d,{day:"numeric",month:"long",year:"numeric"}):
@@ -140,7 +145,7 @@ function createDesktopPlanner(api){
     const wrap=$("plannerGrid"),oldScroll=wrap.scrollTop;
     wrap.replaceChildren(mode==="month"?monthGrid():timeGrid());
     wrap.classList.toggle("is-time-grid",mode!=="month");
-    if(mode!=="month")wrap.scrollTop=oldScroll||320;
+    if(mode!=="month")wrap.scrollTop=oldScroll||256;
     agenda();
   }
   function switchWorkspace(next){
