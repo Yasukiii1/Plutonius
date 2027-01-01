@@ -627,24 +627,26 @@ function createDesktopPlanner(api){
     closeQuick(false);closeBlockMenu();clearGridMotion();
     const previous=workspace;
     workspace=next;clearTimeout(transition);
-    const study=$("studyView"),calendar=$("plannerView"),target=next==="study"?study:calendar;
+    const study=$("studyView"),calendar=$("plannerView"),friendView=$("friendsView");
+    const views={study,calendar,friends:friendView},target=views[next];
     $("studyTab").setAttribute("aria-pressed",String(next==="study"));
     $("plannerTab").setAttribute("aria-pressed",String(next==="calendar"));
+    $("friendsTab").setAttribute("aria-pressed",String(next==="friends"));
     document.querySelector(".workspace-switch").dataset.active=next;
-    const visible=previous==="study"?study:calendar;
+    const visible=views[previous];
     animations.forEach(a=>a.cancel());animations=[];
-    [study,calendar].forEach(v=>{
+    Object.values(views).forEach(v=>{
       v.classList.remove("is-entering","is-leaving","workspace-exit-layer");
       v.inert=false;v.removeAttribute("aria-hidden");
       if(v!==visible)v.hidden=true;
     });
     const finish=()=>{
       animations.forEach(a=>a.cancel());animations=[];
-      study.hidden=target!==study;calendar.hidden=target!==calendar;
-      [study,calendar].forEach(v=>{v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
+      Object.values(views).forEach(v=>{v.hidden=v!==target;v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
     };
     target.hidden=false;
     if(target===calendar)refresh(true);
+    if(target===friendView)api.refreshFriends?.();
     if(visible===target||!motionAllowed()){finish();return;}
     visible.classList.add("workspace-exit-layer");visible.inert=true;visible.setAttribute("aria-hidden","true");
     animations=[
@@ -657,6 +659,7 @@ function createDesktopPlanner(api){
   }
   $("studyTab").addEventListener("click",()=>switchWorkspace("study"));
   $("plannerTab").addEventListener("click",()=>switchWorkspace("calendar"));
+  $("friendsTab").addEventListener("click",()=>switchWorkspace("friends"));
   $("plannerToday").addEventListener("click",()=>{
     const today=todayKey();
     if(selected===today)return;

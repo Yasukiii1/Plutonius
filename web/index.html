@@ -1269,6 +1269,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
       <div class="workspace-switch" role="group" aria-label="Workspace">
         <button type="button" id="studyTab" aria-pressed="true" aria-controls="studyView">Study</button>
         <button type="button" id="plannerTab" aria-pressed="false" aria-controls="plannerView">Calendar</button>
+        <button type="button" id="friendsTab" aria-pressed="false" aria-controls="friendsView">Friends</button>
       </div>
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
@@ -1458,6 +1459,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
         </aside>
       </div>
     </section>
+    <section id="friendsView" class="workspace-view friends-view" aria-label="Friends dashboard" hidden><div id="friendsDashboard"></div></section>
     </div>
   </main>
 </div>
@@ -1609,7 +1611,9 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 </dialog>
 
 <script src="repeat.js?v=4"></script>
-<script src="planner.js?v=12"></script>
+<script src="planner.js?v=13"></script>
+<link rel="stylesheet" href="friends.css?v=1">
+<script src="friends.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -1741,6 +1745,7 @@ let themePreference="light";
 let themeTransitionTimer=null;
 let planner=null;
 let repeats=null;
+let friends=null;
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
 const Motion=(()=>{
@@ -2791,6 +2796,7 @@ function renderAll(){
   // State can also be replaced by a cloud copy after initialization.
   populateSubjectSelects();
   renderStats();renderSchedule();renderSubjects();renderCalendar();paintTimer();
+  if(!$("friendsView").hidden)friends?.refresh();
 }
 function timerIsRunning(){return !!state.timer.running;}
 function validTimerMinutes(value,fallback){
@@ -2898,6 +2904,7 @@ function pauseTimer(){
 }
 function resetTimer(){
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
+  if(state.timer.mode==="break")state.timer.pendingSessionId="";
   state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
   state.timer.durationMinutes=phaseMinutes(state.timer.mode);
   state.timer.remainingSeconds=state.timer.durationMinutes*60;
@@ -2906,6 +2913,7 @@ function resetTimer(){
 }
 function setTimerMode(mode){
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
+  state.timer.pendingSessionId="";
   state.timer.mode=mode;state.timer.durationMinutes=phaseMinutes(mode);state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
   state.timer.remainingSeconds=state.timer.durationMinutes*60;
   persistTimer();paintTimer();renderSubjects();renderStudyBlockSelect();renderStats();renderCalendar();
@@ -2931,6 +2939,7 @@ function startTimerTicker(){
     if(liveMinute!==lastLiveMinute){
       lastLiveMinute=liveMinute;
       renderSubjects();renderStats();renderCalendar();
+      if(!$("friendsView").hidden)friends?.refresh();
     }
     paintTimer();
   },250);
@@ -2941,15 +2950,21 @@ function finishTimer(){
   if(finished.mode==="focus"){
     const startedAt=finished.startedAt||new Date(Date.now()-(finished.durationMinutes||25)*60000).toISOString();
     const date=todayKey();
-    state.sessions.push({id:makeId(),mode:"focus",subjectId:finished.subjectId||"math",taskId:finished.taskId||"",scheduleId:finished.scheduleId||"",startedAt,completedAt:new Date().toISOString(),date,durationMinutes:Number(finished.durationMinutes)||25});
+    const session={id:makeId(),mode:"focus",subjectId:finished.subjectId||"math",taskId:finished.taskId||"",scheduleId:finished.scheduleId||"",startedAt,completedAt:new Date().toISOString(),date,durationMinutes:Number(finished.durationMinutes)||25};
+    state.sessions.push(session);
+    state.timer.pendingSessionId=session.id;
     showToast("Focus session saved. Take a short rest.");
     state.timer.mode="break";state.timer.durationMinutes=state.timer.restMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;
   }else{
+    const session=state.sessions.find(s=>s.id===finished.pendingSessionId&&s.mode==="focus");
+    if(session&&!session.cycleCompletedAt)session.cycleCompletedAt=new Date().toISOString();
+    state.timer.pendingSessionId="";
     showToast("Break complete. Ready for another session?");
     state.timer.mode="focus";state.timer.durationMinutes=state.timer.focusMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;
   }
   state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
   persistTimer();renderStats();renderSubjects();renderCalendar();renderStudyBlockSelect();paintTimer();
+  if(!$("friendsView").hidden)friends?.refresh();
   Motion.pulse($("timerOrbit"),{duration:520,scale:1.024});
 }
 function restoreTimer(){
@@ -3143,12 +3158,14 @@ function initialize(){
   updateDateLabels();
   $("scheduleDate").value=state.selectedDate||todayKey();
   bindEvents();
+  friends=createFriendsDashboard({getState:()=>state,saveState,todayKey,showToast});
   repeats=createStudyRepeats({getState:()=>state,saveState,todayKey,parseDate,makeId});
   planner=createDesktopPlanner({
     getState:()=>state, todayKey, parseDate, subjectById, subjectName, formatTime, formatMinutes,
     ensureRepeats:(from,to)=>repeats.ensure(from,to), getSubjects:()=>SUBJECTS, saveQuickBlock,blockColor,blockPatternImage,
     openScheduleDialog, openDeleteConfirmation, showToast,
     update:()=>{saveState();renderSchedule();},
+    refreshFriends:()=>friends.refresh(),
   });
   renderAll();
   restoreTimer();
