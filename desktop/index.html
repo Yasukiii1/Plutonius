@@ -1226,9 +1226,17 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 .timer-stepper input::-webkit-inner-spin-button,.timer-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
 .timer-settings-dialog .dialog-actions{display:flex;align-items:center;gap:8px;margin-top:18px}
 .timer-defaults{margin-right:auto;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+.block-color-picker{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
+.block-color-picker legend{margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.06em}
+.block-color-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.block-color-option{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2);font-size:11px;cursor:pointer}
+.block-color-option input{position:absolute;opacity:0;width:1px;height:1px}
+.block-color-option i{width:15px;height:15px;flex:none;border-radius:50%;background:var(--swatch)}
+.block-color-option:has(input:checked){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 13%,var(--surface));color:var(--ink)}
+.block-color-option:has(input:focus-visible){outline:2px solid var(--swatch);outline-offset:2px}
 @media(max-width:800px){.timer-mode-tools{width:100%}.timer-settings-dialog .dialog-inner{padding:18px}}
 </style>
-<link rel="stylesheet" href="planner.css?v=6">
+<link rel="stylesheet" href="planner.css?v=7">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1460,6 +1468,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
       <div class="form-field"><label for="scheduleDuration">DURATION</label><select id="scheduleDuration"><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div>
       <div class="form-field"><label for="scheduleDay">DATE</label><input id="scheduleDay" type="date" required></div>
       <div class="form-field"><label for="scheduleTime">START TIME</label><input id="scheduleTime" type="time" required></div>
+      <fieldset class="block-color-picker full"><legend>BLOCK COLOR</legend><div id="blockColorOptions" class="block-color-options"></div></fieldset>
     </div>
     <div class="repeat-control">
       <label for="repeatFrequency">↻ Repeat</label>
@@ -1504,6 +1513,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
     <div class="block-details-fields">
       <div class="form-field"><label for="studyBlockDetailsTitle">WHAT WILL YOU WORK ON?</label><input id="studyBlockDetailsTitle" type="text" maxlength="80" required></div>
       <div class="form-field"><label for="studyBlockDetailsDescription">DESCRIPTION</label><textarea id="studyBlockDetailsDescription" maxlength="220" rows="2" placeholder="Add a short note (optional)"></textarea></div>
+    <fieldset class="block-color-picker"><legend>BLOCK COLOR</legend><div id="detailsBlockColors" class="block-color-options"></div></fieldset>
     </div>
     <div class="dialog-actions"><button class="secondary-button" type="button" data-close="studyBlockDetailsDialog">Cancel</button><button class="primary-button" type="submit">Save changes</button></div>
   </form>
@@ -1563,14 +1573,21 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
   </div>
 </dialog>
 
-<script src="repeat.js?v=3"></script>
-<script src="planner.js?v=6"></script>
+<script src="repeat.js?v=4"></script>
+<script src="planner.js?v=7"></script>
 <script>
 (function(){
 "use strict";
 const KEY="study-orbit-v4";
 const PREVIOUS_KEY="study-orbit-v3";
 const LEGACY_KEY="study-orbit-v2";
+const BLOCK_COLORS=[
+  {id:"red",name:"Red",hex:"#c65b64"},{id:"orange",name:"Orange",hex:"#c4773e"},
+  {id:"yellow",name:"Yellow",hex:"#b18a29"},{id:"green",name:"Green",hex:"#648b70"},
+  {id:"blue",name:"Blue",hex:"#548eae"},{id:"purple",name:"Purple",hex:"#8b71b1"},
+  {id:"pink",name:"Pink",hex:"#bc6795"},{id:"grey",name:"Grey",hex:"#79838c"},
+  {id:"black",name:"Black",hex:"#30363c"}
+];
 let supabaseClient=null,cloudUser=null,cloudSyncTimer=0,cloudSyncPaused=false,pendingRemoteState=null;
 const DEFAULT_SUBJECTS=[
   {id:"math",name:"Mathematics",color:"#789582"},
@@ -1587,6 +1604,31 @@ let SUBJECTS=DEFAULT_SUBJECTS.map(subject=>({...subject}));
 const FOCUS_SECONDS=25*60;
 const BREAK_SECONDS=5*60;
 const $=id=>document.getElementById(id);
+function blockColorId(item){
+  if(BLOCK_COLORS.some(c=>c.id===item?.colorId))return item.colorId;
+  const hex=subjectById(item?.subjectId)?.color;
+  if(!/^#[0-9a-f]{6}$/i.test(hex||""))return "green";
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const target=rgb(hex);
+  return BLOCK_COLORS.reduce((best,c)=>{
+    const distance=rgb(c.hex).reduce((sum,v,i)=>sum+(v-target[i])**2,0);
+    return distance<best.distance?{id:c.id,distance}:best;
+  },{id:"green",distance:Infinity}).id;
+}
+function blockColor(item){return BLOCK_COLORS.find(c=>c.id===blockColorId(item))?.hex||"#648b70";}
+function renderBlockColors(container,item){
+  container.replaceChildren();
+  const selected=blockColorId(item);
+  BLOCK_COLORS.forEach(c=>{
+    const label=document.createElement("label");label.className="block-color-option";
+    label.style.setProperty("--swatch",c.hex);
+    const input=document.createElement("input");input.type="radio";input.name=container.id+"Color";
+    input.value=c.id;input.checked=c.id===selected;
+    const dot=document.createElement("i");dot.setAttribute("aria-hidden","true");
+    label.append(input,dot,document.createTextNode(c.name));container.append(label);
+  });
+}
+function readBlockColor(container){return container.querySelector("input:checked")?.value||"green";}
 const todayKey=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
 const parseDate=key=>{const a=String(key||"").split("-").map(Number);return new Date(a[0]||2000,(a[1]||1)-1,a[2]||1)};
 const makeId=()=>("so-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8));
@@ -2277,6 +2319,7 @@ function openScheduleDialog(id,source,plannedDay,draft=null){
   $("scheduleDescription").value=item?(item.description||""):(draft?.description||"");
   populateSubjectSelects();
   $("scheduleSubject").value=item&&subjectById(item.subjectId)?item.subjectId:(draft&&subjectById(draft.subjectId)?draft.subjectId:(subjectById("math")?"math":SUBJECTS[0]?.id||""));
+  renderBlockColors($("blockColorOptions"),item||{subjectId:$("scheduleSubject").value,colorId:draft?.colorId});
   const duration=$("scheduleDuration"),minutes=String(item?(item.durationMinutes||25):(draft?.durationMinutes||25));
   duration.querySelectorAll("[data-custom-duration]").forEach(o=>o.remove());
   if(!Array.from(duration.options).some(o=>o.value===minutes)){
@@ -2296,7 +2339,7 @@ function saveQuickBlock(draft){
   const title=String(draft.title||"").trim();
   if(!title||!draft.date||!draft.time||!subjectById(draft.subjectId))return false;
   const item={id:makeId(),title,description:"",subjectId:draft.subjectId,date:draft.date,
-    time:draft.time,durationMinutes:Number(draft.durationMinutes)||25,done:false};
+    time:draft.time,durationMinutes:Number(draft.durationMinutes)||25,colorId:blockColorId(draft),done:false};
   state.schedule.push(item);
   state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;
   planner?.selectSavedDay(item.date);renderSchedule();showToast("Study block added.");
@@ -2313,6 +2356,7 @@ function openStudyBlockDetails(id,source){
   $("studyBlockDetailsId").value=item.id;
   $("studyBlockDetailsTitle").value=item.title||"";
   $("studyBlockDetailsDescription").value=item.description||"";
+  renderBlockColors($("detailsBlockColors"),item);
   openDialogAnimated($("studyBlockDetailsDialog"),source);
   requestAnimationFrame(()=>$("studyBlockDetailsTitle").focus({preventScroll:true}));
 }
@@ -2909,7 +2953,7 @@ function bindEvents(){
     const old=state.schedule.find(s=>s.id===id);
     const day=$("scheduleDay").value;
     if(!day)return;
-    const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
+    const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,colorId:readBlockColor($("blockColorOptions")),done:old?!!old.done:false};
     const rule=repeats.read(day);
     if(!rule){showToast("Check the repeat interval, days and end date.");return;}
     repeats.apply(item,old,rule.rule,rule.scope);
@@ -2926,6 +2970,7 @@ function bindEvents(){
     if(!item||!title)return;
     item.title=title;
     item.description=$("studyBlockDetailsDescription").value.trim();
+    item.colorId=readBlockColor($("detailsBlockColors"));
     saveState();
     renderSchedule();
     renderStudyBlockSelect();
@@ -2986,7 +3031,7 @@ function initialize(){
   repeats=createStudyRepeats({getState:()=>state,saveState,todayKey,parseDate,makeId});
   planner=createDesktopPlanner({
     getState:()=>state, todayKey, parseDate, subjectById, subjectName, formatTime, formatMinutes,
-    ensureRepeats:(from,to)=>repeats.ensure(from,to), getSubjects:()=>SUBJECTS, saveQuickBlock,
+    ensureRepeats:(from,to)=>repeats.ensure(from,to), getSubjects:()=>SUBJECTS, saveQuickBlock,blockColor,
     openScheduleDialog, openDeleteConfirmation, showToast,
     update:()=>{saveState();renderSchedule();},
     isActiveBlock:id=>state.timer.mode==="focus"&&!!state.timer.startedAt&&state.timer.scheduleId===id

@@ -62,7 +62,7 @@ function createStudyRepeats({getState,saveState,todayKey,parseDate,makeId}){
     const state=getState();
     if(rule.frequency==="never")return;
     const id=makeId();
-    const template={title:item.title,description:item.description,subjectId:item.subjectId,time:item.time,durationMinutes:item.durationMinutes};
+    const template={title:item.title,description:item.description,subjectId:item.subjectId,colorId:item.colorId,time:item.time,durationMinutes:item.durationMinutes};
     state.repeatSeries.push({id,start:item.date,rule,template,excluded:[]});
     item.seriesId=id;item.occurrenceDate=item.date;
   }

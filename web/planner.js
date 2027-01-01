@@ -1,7 +1,7 @@
 /* Desktop calendar. Study blocks share the dashboard's existing local state. */
 function createDesktopPlanner(api){
   const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,ensureRepeats,
-    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock}=api;
+    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock,blockColor}=api;
   const $=id=>document.getElementById(id);
   const node=(tag,cls,text)=>{
     const n=document.createElement(tag);
@@ -97,8 +97,8 @@ function createDesktopPlanner(api){
   }
   const itemsFor=key=>getState().schedule.filter(b=>b.date===key)
     .sort((a,b)=>String(a.time).localeCompare(String(b.time)));
-  const color=(element,id)=>{
-    const c=subjectById(id)?.color;
+  const color=(element,item)=>{
+    const c=blockColor(item);
     if(c)element.style.setProperty("--block-color",c);
   };
   function selectDate(key){
@@ -112,7 +112,7 @@ function createDesktopPlanner(api){
   }
   function chip(item){
     const chip=node("span","planner-chip"+(item.done?" is-done":""),subjectName(item.subjectId));
-    color(chip,item.subjectId);chip.title=item.title;return chip;
+    color(chip,item);chip.title=item.title;return chip;
   }
   function monthGrid(){
     const date=parseDate(selected),first=new Date(date.getFullYear(),date.getMonth(),1);
@@ -139,9 +139,11 @@ function createDesktopPlanner(api){
   }
   function blockCard(item,compact=false){
     const card=button("planner-block"+(item.done?" is-done":""),"",()=>openBlock(item.id,card));
-    color(card,item.subjectId);
-    card.append(node("strong","",item.title),
-      node("small","",formatTime(item.time)+" · "+item.durationMinutes+" min"));
+    color(card,item);
+    const meta=node("small","");
+    meta.append(node("span","planner-block-time",formatTime(item.time)+" · "),
+      node("span","planner-block-duration",item.durationMinutes+" min"));
+    card.append(node("strong","",item.title),meta);
     card.title=item.title+" · "+formatTime(item.time)+" · "+item.durationMinutes+" min";
     if(!compact){
       card.append(node("small","",subjectName(item.subjectId)+(item.done?" · Completed":"")));
@@ -258,6 +260,58 @@ function createDesktopPlanner(api){
         day:item.date,active:false,preview:null,ghost:null,frame:0};
     });
   }
+  // Allocate lanes per connected overlap group, so an unrelated busy hour
+  // never narrows the rest of the day.
+  function layoutEntries(entries){
+    const groups=[];
+    entries.sort((a,b)=>a.start-b.start||b.length-a.length||String(a.item.id).localeCompare(String(b.item.id)));
+    for(const entry of entries){
+      let group=groups[groups.length-1];
+      if(!group||entry.start>=group.end){
+        group={start:entry.start,end:entry.start,ends:[],entries:[]};groups.push(group);
+      }
+      let lane=group.ends.findIndex(end=>end<=entry.start);
+      if(lane<0)lane=group.ends.length;
+      group.ends[lane]=entry.start+entry.length;group.end=Math.max(group.end,entry.start+entry.length);
+      entry.lane=lane;entry.group=group;group.entries.push(entry);
+    }
+    return groups;
+  }
+  function placement(entry){
+    const count=Math.min(2,entry.group.ends.length);
+    return count===1?{left:0,width:100}:{left:Math.min(entry.lane,count-1)*38/(count-1),width:62};
+  }
+  function positionCard(card,entry){
+    const p=placement(entry);
+    card.style.left="calc("+p.left+"% + 2px)";
+    card.style.width="calc("+p.width+"% - 4px)";
+    card.style.setProperty("--lane-index",String(Math.min(entry.lane,1)+2));
+  }
+  function entriesForTrack(day){
+    return itemsFor(day).map(item=>{
+      const [h,m]=String(item.time||"00:00").split(":").map(Number);
+      const start=(h||0)*60+(m||0);
+      return {item,start,length:Math.min(Number(item.durationMinutes)||25,1440-start)};
+    });
+  }
+  function showStack(group,source){
+    const dialog=node("dialog","dialog planner-stack-dialog");
+    const inner=node("div","dialog-inner"),head=node("div","dialog-head");
+    const title=node("h2","","Overlapping blocks");title.id="plannerStackTitle";
+    dialog.setAttribute("aria-labelledby",title.id);
+    const close=()=>{if(dialog.open&&dialog.close)dialog.close();dialog.remove();};
+    const dismiss=button("dialog-close","×",close);dismiss.setAttribute("aria-label","Close overlapping blocks");
+    head.append(title,dismiss);inner.append(head);
+    group.entries.forEach(({item})=>{
+      const row=button("planner-stack-row",item.title+" · "+formatTime(item.time)+" · "+item.durationMinutes+" min",()=>{
+        close();openBlock(item.id,source);
+      });
+      color(row,item);inner.append(row);
+    });
+    dialog.append(inner);document.body.append(dialog);
+    dialog.addEventListener("cancel",event=>{event.preventDefault();close();source.focus();});
+    if(dialog.showModal)dialog.showModal();else dialog.open=true;
+  }
   function measureGesture(g){
     const grid=$("plannerGrid");
     g.gridRect=grid.getBoundingClientRect();
@@ -289,20 +343,30 @@ function createDesktopPlanner(api){
     g.targetStart=start;g.targetLength=length;g.day=track.dataset.date;g.track=track;
     if(g.preview.parentElement!==track)track.append(g.preview);
     if(changed){
+      const candidate={item:g.item,start,length};
+      layoutEntries([...entriesForTrack(g.day).filter(e=>e.item.id!==g.item.id),candidate]);
+      const p=placement(candidate);
+      g.placement=p;
+      g.preview.style.left="calc("+p.left+"% + 2px)";
+      g.preview.style.width="calc("+p.width+"% - 4px)";
       g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
       g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
       g.preview.textContent=clockTime(start)+" · "+length+" min";
       g.ghostSmall.textContent=clockTime(start)+" · "+length+" min";
     }
+    const p=g.placement||{left:0,width:100};
+    const left=r.left+r.width*p.left/100+2,width=Math.max(20,r.width*p.width/100-4);
+    if(g.ghost.style.width!==width+"px")g.ghost.style.width=width+"px";
     if(g.kind==="move"){
-      g.ghost.style.transform="translate3d("+(g.lastX-g.x)+"px,"+(g.lastY-g.y)+"px,0)";
+      const top=clamp(g.lastY-(g.y-g.rect.top),r.top,r.top+(1440-length)*perMinute);
+      g.ghost.style.transform="translate3d("+(left-g.rect.left)+"px,"+(top-g.rect.top)+"px,0)";
     }else{
       const rawDelta=((g.lastY-r.top)-(g.y-g.trackTop))/perMinute;
       const end=Math.min(1440,g.start+g.length);
       const liveStart=g.kind==="top"?clamp(g.start+rawDelta,0,end-5):g.start;
       const liveLength=g.kind==="top"?end-liveStart:clamp(g.length+rawDelta,5,1440-g.start);
       const top=r.top+liveStart*perMinute;
-      g.ghost.style.transform="translate3d(0,"+(top-g.rect.top)+"px,0)";
+      g.ghost.style.transform="translate3d("+(left-g.rect.left)+"px,"+(top-g.rect.top)+"px,0)";
       const height=Math.max(5,liveLength*perMinute)+"px";
       if(g.ghost.style.height!==height)g.ghost.style.height=height;
     }
@@ -422,25 +486,27 @@ function createDesktopPlanner(api){
         });
         track.append(slot);
       }
-      const entries=itemsFor(todayKey(day)).map(item=>{
-        const [h,m]=String(item.time||"00:00").split(":").map(Number);
-        return {item,start:(h||0)*60+(m||0),length:Number(item.durationMinutes)||25};
-      }).sort((a,b)=>a.start-b.start);
-      const ends=[];
-      entries.forEach(entry=>{
-        let lane=ends.findIndex(end=>end<=entry.start);
-        if(lane<0)lane=ends.length;
-        ends[lane]=entry.start+entry.length;entry.lane=lane;
-      });
-      entries.forEach(({item,start,length,lane})=>{
+      const groups=layoutEntries(entriesForTrack(key));
+      groups.forEach(group=>{
+      group.entries.filter(entry=>entry.lane<2).forEach(entry=>{
+        const {item,start,length}=entry;
         const card=blockCard(item,true);
         card.classList.toggle("is-short",length<=20);
+        card.classList.toggle("is-tall",length>=45);
         attachBlockGestures(card,item);
         card.style.top="calc(var(--hour-height) * "+start/60+")";
         card.style.height="calc(var(--hour-height) * "+Math.min(length,1440-start)/60+")";
-        card.style.left="calc("+lane/ends.length*100+"% + 2px)";
-        card.style.width="calc("+100/ends.length+"% - 4px)";
+        positionCard(card,entry);
         track.append(card);
+      });
+      const hidden=group.entries.filter(entry=>entry.lane>=2).length;
+      if(hidden){
+        const more=button("planner-stack-more","+"+hidden+" more",()=>showStack(group,more));
+        const firstHidden=group.entries.find(entry=>entry.lane>=2);
+        more.style.top="calc(var(--hour-height) * "+firstHidden.start/60+" + 2px)";
+        more.setAttribute("aria-label","View all "+group.entries.length+" overlapping blocks");
+        track.append(more);
+      }
       });
       grid.append(track);
     });

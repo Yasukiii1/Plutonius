@@ -6,13 +6,13 @@ import { JSDOM, VirtualConsole } from "jsdom";
 const planner = await readFile(new URL("../desktop/planner.js", import.meta.url), "utf8");
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js?v=3"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=6"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="repeat.js?v=4"></script>', "<script>" + repeat + "</script>")
+  .replace('<script src="planner.js?v=7"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js?v=3"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=6"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
+  .replace('<script src="planner.js?v=7"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html, configure) {
   const errors = [];
@@ -505,4 +505,66 @@ test("completed phases use the configured next duration", () => {
     } finally { rest.dom.window.close(); }
     assert.deepEqual(focus.errors, []);
   } finally { focus.dom.window.close(); }
+});
+
+test("overlaps stay wide, unrelated blocks use the full track, and hidden blocks remain editable", () => {
+  const d = new Date();
+  const date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  const schedule = ["Alpha", "Beta", "Gamma", "Delta"].map((title, i) => ({
+    id: String(i), title, subjectId: "math", date, time: "10:00", durationMinutes: 45
+  }));
+  schedule.push({ id: "later", title: "Later", subjectId: "math", date, time: "15:00", durationMinutes: 25 });
+  const app = openDashboard(JSON.stringify({ schedule }), webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    document.querySelector('[data-planner-mode="day"]').click();
+    const cards = Array.from(document.querySelectorAll("#plannerGrid .planner-block"));
+    assert.equal(cards.length, 3);
+    assert.match(cards[0].style.width, /62%/);
+    assert.match(cards[1].style.width, /62%/);
+    assert.match(cards[2].style.width, /100%/);
+    document.querySelector("#plannerGrid .planner-stack-more").click();
+    const rows = document.querySelectorAll(".planner-stack-row");
+    assert.equal(rows.length, 4);
+    Array.from(rows).find(row => row.textContent.includes("Gamma")).click();
+    assert.equal(byId("scheduleDialog").open, true);
+    assert.equal(byId("blockColorOptions").querySelectorAll("input").length, 9);
+    byId("blockColorOptions").querySelector('[value="red"]').checked = true;
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    const saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule.find(b => b.title === "Gamma").colorId, "red");
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
+});
+
+test("dragging horizontally stays aligned with the target track", async () => {
+  const d = new Date();
+  const date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  const app = openDashboard(JSON.stringify({ schedule: [
+    { id: "one", title: "Review", subjectId: "math", date, time: "08:20", durationMinutes: 25 }
+  ] }), webHtml);
+  const { document, window } = app;
+  const pointer = (target, type, x, y) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y });
+    Object.defineProperty(event, "pointerId", { value: 3 }); target.dispatchEvent(event);
+  };
+  try {
+    document.getElementById("plannerTab").click();
+    document.querySelector('[data-planner-mode="day"]').click();
+    const track = document.querySelector("#plannerGrid .planner-track");
+    track.getBoundingClientRect = () => ({ top: 0, bottom: 1728, height: 1728, left: 0, right: 200, width: 200 });
+    const card = track.querySelector(".planner-block");
+    card.getBoundingClientRect = () => ({ top: 600, bottom: 630, height: 30, left: 2, right: 198, width: 196 });
+    pointer(card, "pointerdown", 100, 615);
+    pointer(document, "pointermove", 180, 615);
+    await new Promise(resolve => window.setTimeout(resolve, 40));
+    const ghost = document.querySelector(".planner-gesture-ghost");
+    assert.ok(ghost);
+    assert.match(ghost.style.transform, /translate3d\(0px,/);
+    pointer(document, "pointerup", 180, 615);
+    assert.equal(JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule[0].time, "08:20");
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
 });
