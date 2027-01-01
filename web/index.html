@@ -1188,8 +1188,23 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
 @media(max-width:760px){.weekly-chart-wrap{height:126px}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .weekly-hover-card,html:not([data-motion="full"]) .weekly-chart rect[data-bar],html:not([data-motion="full"]) .weekly-hover-subject{transition:none!important;animation:none!important}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .study-block-config>[data-study-block-field],html:not([data-motion="full"]) .bar-value{transition:none!important}}
+.cloud-sync-button{min-height:34px;padding:0 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--sage-dark);font-size:11px;font-weight:700;transition:background .2s,border-color .2s,transform .2s}
+.cloud-sync-button:hover{border-color:#bdcfc2;background:#f2f6f3;transform:translateY(-1px)}
+.cloud-sync-dialog{width:min(440px,calc(100vw - 28px));padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px rgba(38,54,44,.22)}
+.cloud-sync-dialog::backdrop{background:rgba(30,43,35,.34);backdrop-filter:blur(3px)}
+.cloud-sync-dialog .dialog-head{margin-bottom:18px}
+.cloud-sync-dialog .dialog-head h2{margin:4px 0 6px;font:500 25px/1.1 var(--serif)}
+.cloud-sync-form{display:grid;gap:12px}
+.cloud-sync-form .form-field{display:grid;gap:5px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.09em}
+.cloud-sync-form input{width:100%;padding:10px 11px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13px;letter-spacing:normal}
+.cloud-sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cloud-sync-actions button{min-height:36px}
+.cloud-sync-account[hidden],.cloud-sync-form[hidden]{display:none}
+.cloud-account-email{margin:0 0 12px;color:var(--ink-2);font-size:13px}
+@media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
 </style>
+<script src="supabase-config.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -1198,6 +1213,7 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
       <div class="wordmark"><span class="wordmark-dot"></span> Plutonius</div>
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
+        <button class="cloud-sync-button" id="cloudSyncButton" type="button">Sync data</button>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg></button>
         <button class="primary-small" id="quickAddSession" type="button">+ Study block</button>
       </div>
@@ -1423,12 +1439,26 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<dialog id="cloudSyncDialog" class="cloud-sync-dialog" aria-labelledby="cloudSyncTitle">
+  <div class="dialog-head"><div><div class="eyebrow">YOUR DATA</div><h2 id="cloudSyncTitle">Sync your study space</h2><p class="confirm-copy" id="cloudSyncStatus">Sign in to keep this dashboard in sync across browsers.</p></div><button class="dialog-close" id="cloudSyncClose" type="button" aria-label="Close">×</button></div>
+  <div class="cloud-sync-form" id="cloudSyncForm">
+    <label class="form-field"><span>EMAIL</span><input id="cloudSyncEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+    <label class="form-field"><span>PASSWORD</span><input id="cloudSyncPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></label>
+    <div class="cloud-sync-actions"><button class="secondary-button" id="cloudSignIn" type="button">Sign in</button><button class="primary-small" id="cloudSignUp" type="button">Create account</button></div>
+  </div>
+  <div class="cloud-sync-account" id="cloudSyncAccount" hidden>
+    <p class="cloud-account-email" id="cloudAccountEmail"></p>
+    <div class="cloud-sync-actions"><button class="secondary-button" id="cloudLoadRemote" type="button" hidden>Load cloud copy</button><button class="secondary-button" id="cloudUploadLocal" type="button" hidden>Keep this device's copy</button><button class="secondary-button" id="cloudSignOut" type="button">Sign out</button></div>
+  </div>
+</dialog>
+
 <script>
 (function(){
 "use strict";
 const KEY="study-orbit-v4";
 const PREVIOUS_KEY="study-orbit-v3";
 const LEGACY_KEY="study-orbit-v2";
+let supabaseClient=null,cloudUser=null,cloudSyncTimer=0,cloudSyncPaused=false,pendingRemoteState=null;
 const DEFAULT_SUBJECTS=[
   {id:"math",name:"Mathematics",color:"#789582"},
   {id:"add-math",name:"Additional Mathematics",color:"#a68f78"},
@@ -1738,8 +1768,130 @@ function loadState(){
 function saveState(){
   state.schemaVersion=4;
   state.subjects=SUBJECTS;
-  try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
+  try{localStorage.setItem(KEY,JSON.stringify(state));queueCloudSave();return true;}
   catch(error){showToast("Could not save. Export a backup and check browser storage.");return false;}
+}
+function cloudConfig(){
+  const config=window.PLUTONIUS_SUPABASE_CONFIG||{};
+  return typeof config.url==="string"&&/^https:\/\//.test(config.url)&&typeof config.publishableKey==="string"&&config.publishableKey.length>12?config:null;
+}
+function setCloudMessage(message){const node=$("cloudSyncStatus");if(node)node.textContent=message;}
+function setCloudSignedIn(user){
+  cloudUser=user||null;
+  $("cloudSyncForm").hidden=!!cloudUser;
+  $("cloudSyncAccount").hidden=!cloudUser;
+  $("cloudAccountEmail").textContent=cloudUser?.email||"Signed in";
+  $("cloudSyncButton").textContent=cloudUser?"Synced account":"Sync data";
+  if(!cloudUser){$("cloudLoadRemote").hidden=true;$("cloudUploadLocal").hidden=true;}
+}
+function loadSupabaseSdk(){
+  if(window.supabase?.createClient)return Promise.resolve(window.supabase);
+  if(window.__plutoniusSupabaseLoading)return window.__plutoniusSupabaseLoading;
+  window.__plutoniusSupabaseLoading=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
+    script.async=true;
+    script.onload=()=>window.supabase?.createClient?resolve(window.supabase):reject(new Error("Supabase client did not load."));
+    script.onerror=()=>reject(new Error("Could not load the Supabase client. Check your connection and try again."));
+    document.head.appendChild(script);
+  });
+  return window.__plutoniusSupabaseLoading;
+}
+function hasUsefulLocalState(){
+  const base=defaults();
+  return !!(state.tasks?.length||state.schedule?.length||state.sessions?.length||Object.keys(state.legacyLogs||{}).length||Object.keys(state.completedByDay||{}).length||state.timer?.running||state.timer?.startedAt||Number(state.goal)!==Number(base.goal)||JSON.stringify(state.subjects)!==JSON.stringify(base.subjects));
+}
+function applyCloudState(remote){
+  if(!remote||typeof remote!=="object"||Array.isArray(remote))throw new Error("The cloud copy is not a valid Plutonius state.");
+  localStorage.setItem(KEY,JSON.stringify(remote));
+  loadState();
+  $("scheduleDate").value=state.selectedDate||todayKey();
+  renderAll();
+  restoreTimer();
+}
+async function pushCloudState(){
+  if(!supabaseClient||!cloudUser||cloudSyncPaused)return;
+  const {error}=await supabaseClient.from("user_study_state").upsert({user_id:cloudUser.id,state:JSON.parse(JSON.stringify(state)),updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+}
+function queueCloudSave(){
+  if(!supabaseClient||!cloudUser||cloudSyncPaused)return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer=window.setTimeout(()=>pushCloudState().catch(error=>setCloudMessage("Local save is safe, but cloud sync failed: "+(error.message||"try again later."))),1400);
+}
+async function resolveCloudSignIn(user){
+  setCloudSignedIn(user);
+  cloudSyncPaused=true;
+  setCloudMessage("Checking your cloud study space…");
+  const {data,error}=await supabaseClient.from("user_study_state").select("state,updated_at").eq("user_id",user.id).maybeSingle();
+  if(error){setCloudMessage("Could not read your cloud copy: "+error.message);return;}
+  if(!data){
+    cloudSyncPaused=false;
+    await pushCloudState();
+    setCloudMessage("This device's study data was added to your cloud account.");
+    showToast("Study data is now syncing to your account.");
+    return;
+  }
+  pendingRemoteState=data.state;
+  if(hasUsefulLocalState()){
+    setCloudMessage("This account already has a cloud copy. Choose which copy to use; the other one will be left as it is.");
+    $("cloudLoadRemote").hidden=false;
+    $("cloudUploadLocal").hidden=false;
+  }else{
+    applyCloudState(data.state);
+    cloudSyncPaused=false;
+    setCloudMessage("Cloud study data loaded. Changes now sync automatically.");
+    showToast("Cloud study data loaded.");
+  }
+}
+async function initializeCloudSync(){
+  const button=$("cloudSyncButton");
+  button.addEventListener("click",()=>{
+    const dialog=$("cloudSyncDialog");
+    if(!cloudConfig())setCloudMessage("Cloud sync is not configured yet. Add your Supabase Project URL and publishable key to web/supabase-config.js, then redeploy the website.");
+    else if(cloudUser)setCloudMessage("Signed in. Your study data saves locally first and syncs to your private cloud row.");
+    else setCloudMessage("Sign in to keep this dashboard in sync across browsers.");
+    if(!dialog.open)dialog.showModal();
+  });
+  $("cloudSyncClose").addEventListener("click",()=>$("cloudSyncDialog").close());
+  const config=cloudConfig();
+  if(!config||!/^https?:$/.test(location.protocol))return;
+  try{
+    const sdk=await loadSupabaseSdk();
+    supabaseClient=sdk.createClient(config.url,config.publishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+    supabaseClient.auth.onAuthStateChange((event,session)=>{
+      if(event==="SIGNED_OUT"){setCloudSignedIn(null);cloudSyncPaused=false;}
+    });
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    if(session?.user)await resolveCloudSignIn(session.user);
+  }catch(error){setCloudMessage("Cloud sync could not start: "+(error.message||"check the public Supabase configuration."));return;}
+  $("cloudSignIn").addEventListener("click",async()=>{
+    const email=$("cloudSyncEmail").value.trim(),password=$("cloudSyncPassword").value;
+    if(!email||!password){setCloudMessage("Enter your email and password to sign in.");return;}
+    setCloudMessage("Signing in…");
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error){setCloudMessage(error.message);return;}
+    await resolveCloudSignIn(data.user);
+  });
+  $("cloudSignUp").addEventListener("click",async()=>{
+    const email=$("cloudSyncEmail").value.trim(),password=$("cloudSyncPassword").value;
+    if(!email||password.length<8){setCloudMessage("Enter an email and a password with at least 8 characters.");return;}
+    setCloudMessage("Creating your account…");
+    const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){setCloudMessage(error.message);return;}
+    if(data.user&&!data.session){setCloudMessage("Check your email for the confirmation link, then return here and sign in.");return;}
+    if(data.user)await resolveCloudSignIn(data.user);
+  });
+  $("cloudLoadRemote").addEventListener("click",()=>{
+    try{applyCloudState(pendingRemoteState);cloudSyncPaused=false;pendingRemoteState=null;setCloudMessage("Cloud copy loaded. Changes now sync automatically.");showToast("Cloud study data loaded.");}
+    catch(error){setCloudMessage(error.message||"Could not load the cloud copy.");}
+  });
+  $("cloudUploadLocal").addEventListener("click",async()=>{
+    cloudSyncPaused=false;
+    try{await pushCloudState();pendingRemoteState=null;$("cloudLoadRemote").hidden=true;$("cloudUploadLocal").hidden=true;setCloudMessage("This device's copy is now the cloud copy.");showToast("This device's study data was synced.");}
+    catch(error){cloudSyncPaused=true;setCloudMessage("Could not sync this device's copy: "+(error.message||"try again later."));}
+  });
+  $("cloudSignOut").addEventListener("click",async()=>{const {error}=await supabaseClient.auth.signOut();if(error)setCloudMessage(error.message);else{$("cloudSyncDialog").close();showToast("Signed out. This device's local data is still saved.");}});
 }
 function showToast(message){
   const toast=$("toast");if(!toast)return;
@@ -2623,6 +2775,7 @@ function initialize(){
   bindEvents();
   renderAll();
   restoreTimer();
+  initializeCloudSync();
   requestAnimationFrame(()=>Motion.intro());
 }
 initialize();
