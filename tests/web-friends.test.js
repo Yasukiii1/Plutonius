@@ -8,14 +8,14 @@ const read = name => readFile(new URL("../web/"+name,import.meta.url),"utf8");
 const [source,repeat,planner,friends]=await Promise.all(["index.html","repeat.js","planner.js","friends.js"].map(read));
 const html=source.replace('<script src="repeat.js?v=4"></script>',"<script>"+repeat+"</script>")
   .replace('<script src="planner.js?v=13"></script>',"<script>"+planner+"</script>")
-  .replace('<script src="friends.js?v=1"></script>',"<script>"+friends+"</script>");
+  .replace('<script src="friends.js?v=2"></script>',"<script>"+friends+"</script>");
 function open(saved) {
   const errors=[],console=new VirtualConsole();
   console.on("jsdomError",e=>errors.push(e.message));
   const dom=new JSDOM(html,{url:"https://plutonius.test/",runScripts:"dangerously",pretendToBeVisual:true,virtualConsole:console,
     beforeParse(w){
       w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
-      w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+      w.matchMedia=q=>({matches:q.includes("prefers-reduced-motion"),addEventListener(){},removeEventListener(){}});
       w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
       w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event("close"));};
       if(saved)w.localStorage.setItem("study-orbit-v4",JSON.stringify(saved));
@@ -28,6 +28,27 @@ const today=()=>{
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 };
 const click=(d,text)=>Array.from(d.querySelectorAll("button")).find(b=>b.textContent===text).click();
+
+test("profile editor saves theme and shares the chosen appearance",()=>{
+  const a=open(),b=open();
+  try{
+    a.d.getElementById("friendsTab").click();click(a.d,"Edit profile");
+    const editor=a.d.querySelector(".profile-editor");
+    assert.ok(editor.querySelector('input[type="file"]'));
+    editor.querySelector('[data-color="plum"]').click();
+    assert.equal(editor.querySelector(".friends-avatar").dataset.color,"plum");
+    editor.dispatchEvent(new a.w.Event("submit",{bubbles:true,cancelable:true}));
+    assert.equal(a.state().friendsData.profile.color,"plum");
+    click(a.d,"Share profile");
+    const code=a.d.querySelector(".friends-dialog textarea").value;
+    b.d.getElementById("friendsTab").click();click(b.d,"+ Add friend");
+    const form=b.d.querySelector(".friends-dialog form");
+    form.querySelector("textarea").value=code;
+    form.dispatchEvent(new b.w.Event("submit",{bubbles:true,cancelable:true}));
+    assert.equal(b.state().friendsData.friends[0].color,"plum");
+    assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+  }finally{a.dom.window.close();b.dom.window.close();}
+});
 
 test("focus and rest count as one cycle only after the paired rest finishes",()=>{
   const a=open({schemaVersion:4,sessions:[],timer:{mode:"focus",running:true,endsAt:Date.now()-1000,

@@ -49,7 +49,15 @@ const PlutoniusFriends = (() => {
       stats[key] = n;
     }
     const handle=typeof raw.handle==="string"&&/^[a-z0-9_]{3,20}$/.test(raw.handle)?raw.handle:"student";
-    return {version:1,id:raw.id,name:raw.name.trim(),handle,stats,days};
+    const avatar=validAvatar(raw.avatar)?raw.avatar:"";
+    const color=profileColor(raw.color);
+    return {version:1,id:raw.id,name:raw.name.trim(),handle,avatar,color,stats,days};
+  }
+  function validAvatar(value) {
+    return typeof value==="string" && value.length<70000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+  }
+  function profileColor(value) {
+    return ["sage","ocean","plum","clay","gold"].includes(value)?value:"sage";
   }
   function encode(profile) {
     const bytes = new TextEncoder().encode(JSON.stringify(profile));
@@ -59,11 +67,11 @@ const PlutoniusFriends = (() => {
   }
   function decode(code) {
     const text = code.trim();
-    if (!text.startsWith("PLU1.") || text.length>100000) throw Error("Paste a Plutonius profile code.");
+    if (!text.startsWith("PLU1.") || text.length>160000) throw Error("Paste a Plutonius profile code.");
     const bytes = Uint8Array.from(atob(text.slice(5)), c=>c.charCodeAt(0));
     return validate(JSON.parse(new TextDecoder().decode(bytes)));
   }
-  return {summarize,weekMinutes,validDay,dayNumber,validate,encode,decode};
+  return {summarize,weekMinutes,validDay,dayNumber,validate,encode,decode,validAvatar,profileColor};
 })();
 
 function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
@@ -110,7 +118,7 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
   }
   function own() {
     const p=data().profile, s=PlutoniusFriends.summarize(getState());
-    return {version:1,id:p.id,name:p.name,handle:p.handle||"student",stats:{minutes:s.minutes,cycles:s.cycles,activeDays:s.activeDays,longest:s.longest},days:s.days};
+    return {version:1,id:p.id,name:p.name,handle:p.handle||"student",avatar:PlutoniusFriends.validAvatar(p.avatar)?p.avatar:"",color:PlutoniusFriends.profileColor(p.color),stats:{minutes:s.minutes,cycles:s.cycles,activeDays:s.activeDays,longest:s.longest},days:s.days};
   }
   function shared() {
     const p=own(), cutoff=PlutoniusFriends.dayNumber(todayKey())-370;
@@ -120,35 +128,115 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
   function dialog(title,build) {
     const d=el("dialog","dialog friends-dialog"), head=el("div","dialog-head");
     d.setAttribute("aria-label",title);
-    head.append(el("h2","",title),button("×",()=>d.close(),"dialog-close"));
+    const close=()=>{
+      if(d.classList.contains("is-closing"))return;
+      d.classList.add("is-closing");
+      if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)d.close();
+      else window.setTimeout(()=>{if(d.open)d.close();},160);
+    };
+    head.append(el("h2","",title),button("×",close,"dialog-close"));
     head.lastChild.setAttribute("aria-label","Close");
     const content=el("div","friends-dialog-content");
     d.append(head,content); document.body.append(d);
     d.addEventListener("close",()=>d.remove(),{once:true});
-    build(content,()=>d.close()); d.showModal();
+    d.addEventListener("cancel",e=>{e.preventDefault();close();});
+    build(content,close); d.showModal();
   }
   function editProfile() {
     dialog("Edit profile",(content,close)=>{
-      const form=el("form","friends-form"),label=el("label","","Display name"),input=el("input","field-input");
+      const current=data().profile;
+      let avatar=PlutoniusFriends.validAvatar(current.avatar)?current.avatar:"",color=PlutoniusFriends.profileColor(current.color);
+      const form=el("form","friends-form profile-editor"),label=el("label","","Display name"),input=el("input","field-input");
+      const preview=el("div","profile-preview"),portrait=el("div","friends-avatar"),previewName=el("strong"),previewId=el("small");
+      preview.append(portrait,previewName,previewId);
+      const paint=()=>{
+        portrait.replaceChildren();portrait.dataset.color=color;
+        if(avatar){const img=el("img");img.src=avatar;img.alt="";portrait.append(img);}
+        else portrait.textContent=(input.value.trim()||"Student").split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+        previewName.textContent=input.value.trim()||"Student";
+        previewId.textContent="@"+(handle.value||"student")+"#"+current.id.slice(-8);
+      };
       input.value=data().profile.name;input.required=true;input.maxLength=32;label.append(input);
       const handleLabel=el("label","","Profile handle"),handle=el("input","field-input");
       handle.value=data().profile.handle||"student";handle.required=true;handle.minLength=3;handle.maxLength=20;
       handle.pattern="[a-z0-9_]{3,20}";handle.title="Use 3–20 lowercase letters, numbers or underscores.";
       handleLabel.append(handle);
+      const upload=el("input");upload.type="file";upload.accept="image/jpeg,image/png,image/webp";upload.hidden=true;
+      const error=el("p","friends-error");error.setAttribute("role","alert");
+      const photoActions=el("div","profile-photo-actions");
+      photoActions.append(button("Upload photo",()=>upload.click()),button("Remove photo",()=>{avatar="";paint();}));
+      const cropHost=el("div","profile-crop-host");cropHost.hidden=true;
+      upload.addEventListener("change",()=>{
+        const file=upload.files?.[0];upload.value="";if(!file)return;
+        error.textContent="";
+        if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>12*1024*1024){
+          error.textContent="Choose a JPEG, PNG or WebP image up to 12 MB.";return;
+        }
+        const url=URL.createObjectURL(file),img=new Image();
+        img.onerror=()=>{URL.revokeObjectURL(url);error.textContent="This image could not be opened.";};
+        img.onload=()=>{
+          URL.revokeObjectURL(url);
+          cropHost.replaceChildren();cropHost.hidden=false;
+          const canvas=el("canvas","profile-crop-canvas");canvas.width=canvas.height=256;
+          const frame=el("div","profile-crop-frame");frame.append(canvas,el("div","profile-crop-ring"));
+          const zoom=el("input");zoom.type="range";zoom.min="1";zoom.max="4";zoom.step=".01";zoom.value="1";
+          zoom.setAttribute("aria-label","Crop zoom");
+          let rotation=0,dx=0,dy=0,drag=null;
+          const draw=()=>{
+            const swapped=rotation%2!==0,w=swapped?img.height:img.width,h=swapped?img.width:img.height;
+            const scale=Math.max(256/w,256/h)*Number(zoom.value);
+            const limitX=Math.max(0,(w*scale-256)/2),limitY=Math.max(0,(h*scale-256)/2);
+            dx=Math.max(-limitX,Math.min(limitX,dx));dy=Math.max(-limitY,Math.min(limitY,dy));
+            const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,256,256);
+            ctx.save();ctx.translate(128+dx,128+dy);ctx.rotate(rotation*Math.PI/2);ctx.scale(scale,scale);
+            ctx.drawImage(img,-img.width/2,-img.height/2);ctx.restore();
+          };
+          canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+          canvas.addEventListener("pointermove",e=>{
+            if(!drag)return;const ratio=256/canvas.getBoundingClientRect().width;
+            dx+=(e.clientX-drag.x)*ratio;dy+=(e.clientY-drag.y)*ratio;drag={x:e.clientX,y:e.clientY};draw();
+          });
+          for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,()=>drag=null);
+          zoom.addEventListener("input",draw);
+          const controls=el("div","profile-photo-actions");
+          controls.append(button("Rotate",()=>{rotation=(rotation+1)%4;dx=dy=0;draw();}),
+            button("Cancel crop",()=>{cropHost.hidden=true;cropHost.replaceChildren();}),
+            button("Apply crop",()=>{
+              const result=canvas.toDataURL("image/jpeg",.78);
+              if(!PlutoniusFriends.validAvatar(result)){error.textContent="Could not save this crop.";return;}
+              avatar=result;paint();cropHost.hidden=true;cropHost.replaceChildren();
+            },"primary-button"));
+          cropHost.append(el("strong","","Crop your photo"),el("small","","Drag to position. Adjust zoom to fit the circle."),frame,zoom,controls);draw();
+        };
+        img.src=url;
+      });
       const save=el("button","primary-button","Save profile");save.type="submit";
-      form.append(label,handleLabel,el("small","","Your ID ends in #"+data().profile.id.slice(-8)),save);content.append(form);
+      const palette=el("div","profile-palette");palette.setAttribute("aria-label","Profile color");
+      const colors=["sage","ocean","plum","clay","gold"];
+      const updateColors=()=>palette.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.color===color)));
+      colors.forEach(c=>{const b=button(c,()=>{color=c;updateColors();paint();},"profile-color");b.dataset.color=c;b.title=c;palette.append(b);});
+      input.addEventListener("input",paint);handle.addEventListener("input",paint);
+      form.append(preview,photoActions,upload,cropHost,error,label,handleLabel,el("small","","Profile color"),palette,save);
+      content.append(form);updateColors();paint();
       form.addEventListener("submit",e=>{
         e.preventDefault();const name=input.value.trim();if(!name)return;
         if(!/^[a-z0-9_]{3,20}$/.test(handle.value))return;
-        data().profile.name=name;data().profile.handle=handle.value;saveState();close();refresh();showToast("Profile saved.");
+        Object.assign(data().profile,{name,handle:handle.value,avatar,color});saveState();close();refresh();showToast("Profile saved.");
       });
     });
   }
   function share() {
     dialog("Share your profile",(content)=>{
-      content.append(el("p","","This code includes your display name, ID, totals and recent daily study activity. Share it only with people you choose."));
+      content.classList.add("profile-share");
+      const p=own(),summary=el("div","share-profile-summary");
+      summary.append(el("strong","",p.name),el("small","",displayId(p)));
+      const included=el("div","share-included");
+      included.append(el("strong","","Included in your profile code"));
+      ["Profile name, ID and photo","Study totals and achievements","Daily activity for the past year"].forEach(t=>included.append(el("span","",t)));
+      content.append(summary,included);
       const field=el("textarea","field-input");field.readOnly=true;field.value=PlutoniusFriends.encode(shared());
-      field.setAttribute("aria-label","Profile code");content.append(field);
+      field.setAttribute("aria-label","Profile code");
+      const details=el("details","share-code-details");details.append(el("summary","","View profile code"),field);content.append(details);
       content.append(button("Copy profile code",async()=>{
         try { await navigator.clipboard.writeText(field.value);showToast("Profile code copied."); }
         catch { field.focus();field.select();showToast("Select and copy the profile code."); }
@@ -182,6 +270,10 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
     root.replaceChildren();
     const header=el("div","friends-profile");
     const avatar=el("div","friends-avatar",profile.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase());
+    avatar.dataset.color=PlutoniusFriends.profileColor(profile.color);
+    if(PlutoniusFriends.validAvatar(profile.avatar)){
+      const img=el("img");img.src=profile.avatar;img.alt="";avatar.replaceChildren(img);
+    }
     avatar.setAttribute("aria-hidden","true");
     header.append(avatar,el("div","eyebrow",isSelf?"YOUR PROFILE":"FRIEND PROFILE"),
       el("h1","",profile.name),el("div","friends-id",displayId(profile)));
@@ -269,7 +361,9 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
     ranked.forEach(({p,score},i)=>{
       if(i>=3&&p.id!==self.id)return;
       const row=button("",()=>viewProfile(p.id===self.id?"self":p.id),"friends-rank"+(p.id===self.id?" is-self":""));
-      row.append(el("span","friends-rank-number",i+1),el("span","friends-mini-avatar",p.name[0].toUpperCase()),
+      const mini=el("span","friends-mini-avatar",p.name[0].toUpperCase());mini.dataset.color=PlutoniusFriends.profileColor(p.color);
+      if(PlutoniusFriends.validAvatar(p.avatar)){const img=el("img");img.src=p.avatar;img.alt="";mini.replaceChildren(img);}
+      row.append(el("span","friends-rank-number",i+1),mini,
         el("strong","",p.name+(p.id===self.id?" (you)":"")),el("span","friends-rank-score",format(score)));
       list.append(row);
     });
