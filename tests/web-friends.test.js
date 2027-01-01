@@ -6,9 +6,11 @@ import {JSDOM,VirtualConsole} from "jsdom";
 
 const read = name => readFile(new URL("../web/"+name,import.meta.url),"utf8");
 const [source,repeat,planner,friends]=await Promise.all(["index.html","repeat.js","planner.js","friends.js"].map(read));
+const achievements=await read("achievements.js");
 const html=source.replace('<script src="repeat.js?v=4"></script>',"<script>"+repeat+"</script>")
   .replace('<script src="planner.js?v=13"></script>',"<script>"+planner+"</script>")
-  .replace('<script src="friends.js?v=2"></script>',"<script>"+friends+"</script>");
+  .replace('<script src="achievements.js?v=1"></script>',"<script>"+achievements+"</script>")
+  .replace('<script src="friends.js?v=3"></script>',"<script>"+friends+"</script>");
 function open(saved) {
   const errors=[],console=new VirtualConsole();
   console.on("jsdomError",e=>errors.push(e.message));
@@ -28,6 +30,22 @@ const today=()=>{
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 };
 const click=(d,text)=>Array.from(d.querySelectorAll("button")).find(b=>b.textContent===text).click();
+
+test("all 74 achievements are grouped by difficulty and filterable",()=>{
+  const a=open();
+  try{
+    a.d.getElementById("friendsTab").click();
+    const cards=a.d.querySelectorAll(".achievement-card");
+    assert.equal(cards.length,74);
+    assert.equal(new Set(Array.from(cards,c=>c.querySelector("strong").textContent)).size,74);
+    assert.equal(a.d.querySelectorAll(".achievement-tier").length,5);
+    const filter=Array.from(a.d.querySelectorAll(".achievement-filters select"))[1];
+    filter.value="Legendary";filter.dispatchEvent(new a.w.Event("change"));
+    assert.equal(a.d.querySelectorAll(".achievement-tier").length,1);
+    assert.ok(a.d.querySelector(".achievement-card").textContent.includes("Grand Scholar"));
+    assert.deepEqual(a.errors,[]);
+  }finally{a.dom.window.close();}
+});
 
 test("profile editor saves theme and shares the chosen appearance",()=>{
   const a=open(),b=open();

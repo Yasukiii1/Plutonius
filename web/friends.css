@@ -89,3 +89,26 @@ button.friends-heat-cell:hover,button.friends-heat-cell:focus-visible{outline:2p
 @keyframes profile-dialog-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes profile-dialog-out{to{opacity:0;transform:translateY(6px) scale(.985)}}
 @media(prefers-reduced-motion:reduce){.friends-dialog,.friends-dialog *{animation:none!important;transition:none!important}}
+
+.achievement-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.achievement-filters label{display:grid;gap:4px;color:var(--muted);font-size:11px}
+.achievement-tier{--tier-color:#81928b;border-top:1px solid var(--line);padding:10px 0}
+.tier-0{--tier-color:#81928b;--tier-bg:#dce4df}
+.tier-1{--tier-color:#648c70;--tier-bg:#d7e8db}
+.tier-2{--tier-color:#517eae;--tier-bg:#d5e4f4}
+.tier-3{--tier-color:#8864a6;--tier-bg:#e8dcf1}
+.tier-4{--tier-color:#a68132;--tier-bg:#f1e3bc}
+.achievement-tier summary{cursor:pointer;color:var(--ink);font:500 19px var(--serif);padding:3px 0}
+.achievement-tier summary::marker{color:var(--tier-color)}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:9px;margin-top:10px}
+.achievement-card{display:grid;justify-items:center;align-content:start;gap:5px;min-height:114px;padding:12px 6px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);text-align:center;transition:transform .18s,border-color .18s}
+.achievement-card:hover,.achievement-card[aria-expanded="true"]{border-color:var(--tier-color);transform:translateY(-2px)}
+.achievement-emblem{display:grid;place-items:center;width:38px;height:38px;border:2px solid var(--tier-color);border-radius:50%;background:var(--tier-bg);color:var(--tier-color);font-size:23px}
+.achievement-card.locked .achievement-emblem{opacity:.65}
+.achievement-card strong{font-size:12px}.achievement-card small,.achievement-detail small{font-size:10px;color:var(--muted)}
+.achievement-progress{display:block;width:75%;height:4px;border-radius:8px;background:var(--line);overflow:hidden}
+.achievement-progress span{display:block;height:100%;background:var(--tier-color)}
+.achievement-detail{padding:12px;border:1px solid var(--tier-color);border-radius:12px;margin-bottom:10px;animation:profile-dialog-in .22s ease both}
+.achievement-detail p{margin:3px 0;color:var(--muted)}
+@media(max-width:560px){.achievement-filters{grid-template-columns:1fr}.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.achievement-card,.achievement-detail{animation:none;transition:none}}

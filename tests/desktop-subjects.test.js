@@ -11,10 +11,12 @@ const html = (await readFile(new URL("../desktop/index.html", import.meta.url), 
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webFriends = await readFile(new URL("../web/friends.js", import.meta.url), "utf8");
+const webAchievements = await readFile(new URL("../web/achievements.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
   .replace('<script src="planner.js?v=13"></script>', "<script>" + webPlanner + "</script>")
-  .replace('<script src="friends.js?v=2"></script>', "<script>" + webFriends + "</script>");
+  .replace('<script src="achievements.js?v=1"></script>', "<script>" + webAchievements + "</script>")
+  .replace('<script src="friends.js?v=3"></script>', "<script>" + webFriends + "</script>");
 
 test("calendar blocks remain editable after restoring a focus timer", () => {
   const now=new Date();

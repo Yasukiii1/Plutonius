@@ -1612,8 +1612,9 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 
 <script src="repeat.js?v=4"></script>
 <script src="planner.js?v=13"></script>
-<link rel="stylesheet" href="friends.css?v=2">
-<script src="friends.js?v=2"></script>
+<link rel="stylesheet" href="friends.css?v=3">
+<script src="achievements.js?v=1"></script>
+<script src="friends.js?v=3"></script>
 <script>
 (function(){
 "use strict";
@@ -2227,6 +2228,10 @@ function updateDateLabels(){
   $("scheduleDate").value=state.selectedDate||todayKey();
 }
 function renderStats(){
+  if(getDayMinutes(todayKey())>=state.goal){
+    state.goalDays||={};
+    if(!state.goalDays[todayKey()]){state.goalDays[todayKey()]=true;saveState();}
+  }
   const key=todayKey(),minutes=getDayMinutes(key),goal=state.goal,pct=Math.min(100,Math.round(minutes/goal*100)),sessions=completedToday(),streak=getStreak();
   Motion.count($("metricFocus"),minutes,formatMinutes,360);
   Motion.count($("metricGoal"),pct,value=>Math.round(value)+"%",360);
@@ -2903,6 +2908,7 @@ function pauseTimer(){
   Motion.play($("timerRingProgress"),[{filter:"drop-shadow(0 0 3px rgba(90,125,101,.18))"},{filter:"none"}],{duration:260});
 }
 function resetTimer(){
+  state.achievementCycleRun=0;
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
   if(state.timer.mode==="break")state.timer.pendingSessionId="";
   state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
@@ -2912,6 +2918,7 @@ function resetTimer(){
   Motion.pulse($("timerOrbit"),{duration:360,scale:1.012});
 }
 function setTimerMode(mode){
+  state.achievementCycleRun=0;
   if(timerInterval)clearInterval(timerInterval);timerInterval=null;
   state.timer.pendingSessionId="";
   state.timer.mode=mode;state.timer.durationMinutes=phaseMinutes(mode);state.timer.running=false;state.timer.endsAt=null;state.timer.startedAt=null;
@@ -2957,7 +2964,11 @@ function finishTimer(){
     state.timer.mode="break";state.timer.durationMinutes=state.timer.restMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;
   }else{
     const session=state.sessions.find(s=>s.id===finished.pendingSessionId&&s.mode==="focus");
-    if(session&&!session.cycleCompletedAt)session.cycleCompletedAt=new Date().toISOString();
+    if(session&&!session.cycleCompletedAt){
+      session.cycleCompletedAt=new Date().toISOString();
+      state.achievementCycleRun=(state.achievementCycleRun||0)+1;
+      state.achievementBestCycleRun=Math.max(state.achievementBestCycleRun||0,state.achievementCycleRun);
+    }
     state.timer.pendingSessionId="";
     showToast("Break complete. Ready for another session?");
     state.timer.mode="focus";state.timer.durationMinutes=state.timer.focusMinutes;state.timer.remainingSeconds=state.timer.durationMinutes*60;

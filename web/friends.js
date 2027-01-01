@@ -51,7 +51,8 @@ const PlutoniusFriends = (() => {
     const handle=typeof raw.handle==="string"&&/^[a-z0-9_]{3,20}$/.test(raw.handle)?raw.handle:"student";
     const avatar=validAvatar(raw.avatar)?raw.avatar:"";
     const color=profileColor(raw.color);
-    return {version:1,id:raw.id,name:raw.name.trim(),handle,avatar,color,stats,days};
+    const achievementIds=Array.isArray(raw.achievementIds)?raw.achievementIds.filter(id=>typeof id==="string"&&PlutoniusAchievements.definitions.some(b=>b.id===id)):[];
+    return {version:1,id:raw.id,name:raw.name.trim(),handle,avatar,color,stats,days,achievementIds};
   }
   function validAvatar(value) {
     return typeof value==="string" && value.length<70000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
@@ -77,14 +78,6 @@ const PlutoniusFriends = (() => {
 function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
   const root = document.getElementById("friendsDashboard");
   let selected = "self", period = "week", selectedDay = "", selectedBadge = "";
-  const badges = [
-    ["first","First Step","Complete 1 study and rest cycle",s=>s.cycles,1,"✦"],
-    ["ten","Getting Started","Complete 10 study and rest cycles",s=>s.cycles,10,"◈"],
-    ["fifty","Focus Scholar","Study for 50 hours",s=>s.minutes,3000,"▤"],
-    ["century","Century","Study for 100 hours",s=>s.minutes,6000,"✧"],
-    ["week","On a Roll","Study 7 days in a row",s=>s.longest,7,"♨"],
-    ["month","Steady Scholar","Study 30 days in a row",s=>s.longest,30,"♜"]
-  ];
   const el = (tag,cls,text) => {
     const node = document.createElement(tag);
     if (cls) node.className=cls;
@@ -94,6 +87,7 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
   const button = (label,action,cls="secondary-button") => {
     const b=el("button",cls,label); b.type="button"; b.addEventListener("click",action); return b;
   };
+  const collection=createAchievementCollection({getState,saveState,todayKey,el,button});
   const format = minutes => {
     const h=Math.floor(minutes/60),m=minutes%60;
     return h ? h+"h"+(m?" "+m+"m":"") : m+"m";
@@ -118,7 +112,7 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
   }
   function own() {
     const p=data().profile, s=PlutoniusFriends.summarize(getState());
-    return {version:1,id:p.id,name:p.name,handle:p.handle||"student",avatar:PlutoniusFriends.validAvatar(p.avatar)?p.avatar:"",color:PlutoniusFriends.profileColor(p.color),stats:{minutes:s.minutes,cycles:s.cycles,activeDays:s.activeDays,longest:s.longest},days:s.days};
+    return {version:1,id:p.id,name:p.name,handle:p.handle||"student",avatar:PlutoniusFriends.validAvatar(p.avatar)?p.avatar:"",color:PlutoniusFriends.profileColor(p.color),achievementIds:collection.progress(),stats:{minutes:s.minutes,cycles:s.cycles,activeDays:s.activeDays,longest:s.longest},days:s.days};
   }
   function shared() {
     const p=own(), cutoff=PlutoniusFriends.dayNumber(todayKey())-370;
@@ -221,7 +215,7 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
       form.addEventListener("submit",e=>{
         e.preventDefault();const name=input.value.trim();if(!name)return;
         if(!/^[a-z0-9_]{3,20}$/.test(handle.value))return;
-        Object.assign(data().profile,{name,handle:handle.value,avatar,color});saveState();close();refresh();showToast("Profile saved.");
+        Object.assign(data().profile,{name,handle:handle.value,avatar,color,customized:true});saveState();close();refresh();showToast("Profile saved.");
       });
     });
   }
@@ -264,6 +258,19 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
     });
   }
   function refresh() {
+    const socialState=getState(), today=PlutoniusFriends.dayNumber(todayKey());
+    const monday=today-((new Date(today*86400000).getUTCDay()+6)%7), weekStart=monday-7;
+    const friends=socialState.friendsData?.friends||[];
+    if(!socialState.achievementPodium&&friends.length){
+      const score=days=>Object.entries(days||{}).reduce((n,[d,v])=>{
+        const day=PlutoniusFriends.dayNumber(d);return day>=weekStart&&day<monday?n+(Number(v.minutes)||0):n;
+      },0);
+      const mine=score(PlutoniusFriends.summarize(socialState).days);
+      const others=friends.map(f=>score(f.days));
+      if(mine>0&&others.some(n=>n>0)&&others.filter(n=>n>mine).length<3){
+        socialState.achievementPodium=1;saveState();
+      }
+    }
     const oldScroll=root.querySelector(".friends-heat-scroll")?.scrollLeft||0;
     const f=data(), self=own(), all=[self,...f.friends], profile=all.find(p=>p.id===selected)||self;
     const isSelf=profile.id===self.id;
@@ -292,20 +299,7 @@ function createFriendsDashboard({getState,saveState,todayKey,showToast}) {
       const card=el("article","friends-metric");card.append(el("strong","",value),el("span","",label));metrics.append(card);
     });
     root.append(metrics);
-    const achievement=el("section","panel friends-panel");
-    achievement.append(el("h2","panel-title","Achievements"),el("p","panel-subtitle","Milestones from completed study activity."));
-    const badgeList=el("div","friends-badges");
-    badges.forEach(([id,name,desc,measure,goal,icon])=>{
-      const unlocked=measure(profile.stats)>=goal;
-      const b=button("",()=>{selectedBadge=selectedBadge===id?"":id;refresh();},"friends-badge"+(unlocked?"":" is-locked"));
-      b.setAttribute("aria-pressed",String(selectedBadge===id));
-      b.append(el("span","friends-badge-icon",icon),el("strong","",name),el("small","",unlocked?"Unlocked":"Locked"));
-      b.title=desc;badgeList.append(b);
-    });
-    achievement.append(badgeList);
-    const badge=badges.find(b=>b[0]===selectedBadge);
-    if(badge)achievement.append(el("p","friends-detail",badge[1]+" · "+badge[2]+" · "+Math.min(badge[4],badge[3](profile.stats))+" / "+badge[4]));
-    root.append(achievement);
+    root.append(collection.render(profile,isSelf));
     const heat=el("section","panel friends-panel");
     heat.append(el("h2","panel-title","Study activity"),el("p","panel-subtitle","Daily focus time over the last 365 days."));
     const scroll=el("div","friends-heat-scroll"),grid=el("div","friends-heat-grid");
