@@ -175,3 +175,32 @@ html[data-theme="dark"] .planner-view{--grid-line:#48574d}
 .quick-actions{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}
 .quick-actions .primary-button{padding:8px 12px}
 @media(prefers-reduced-motion:reduce){.quick-block{animation:none}}
+
+/* Repeat is a single control. Additional settings appear only for a series. */
+.repeat-control{display:flex;align-items:center;gap:12px;margin-top:14px;padding:6px 9px 6px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2)}
+.repeat-control label{font-size:13px;font-weight:700;color:var(--ink-2)}
+.repeat-control select{margin-left:auto;width:72%;min-height:34px;padding:5px 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13px}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.quick-head{position:absolute;right:12px;top:10px}
+.quick-block{padding-top:30px}
+
+/* A moving selection surface gives both switches a continuous position. */
+.workspace-switch,.planner-views{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));isolation:isolate}
+.planner-views{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workspace-switch::before,.planner-views::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px #263a2925;transition:transform .42s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.workspace-switch::before{width:calc((100% - 8px)/2)}
+.planner-views::before{width:calc((100% - 10px)/3)}
+.workspace-switch:has(#plannerTab[aria-pressed="true"])::before{transform:translateX(calc(100% + 2px))}
+.planner-views:has([data-planner-mode="week"][aria-pressed="true"])::before{transform:translateX(calc(100% + 2px))}
+.planner-views:has([data-planner-mode="day"][aria-pressed="true"])::before{transform:translateX(calc(200% + 4px))}
+.workspace-switch button[aria-pressed="true"],.planner-views button[aria-pressed="true"]{background:transparent;box-shadow:none}
+.workspace-switch button,.planner-views button{color:var(--muted)}
+.workspace-switch button[aria-pressed="true"],.planner-views button[aria-pressed="true"]{color:var(--ink)}
+.planner-layout{position:relative}
+.planner-grid-exit{position:absolute;z-index:4;pointer-events:none;overflow:hidden}
+.planner-motion-fallback{animation:planner-motion-fallback var(--pm-duration,420ms) cubic-bezier(.22,1,.36,1) both!important}
+@keyframes planner-motion-fallback{from{opacity:var(--pm-from-opacity);transform:var(--pm-from-transform)}to{opacity:var(--pm-to-opacity);transform:var(--pm-to-transform)}}
+.planner-arrows button{transition:background-color .18s,transform .2s cubic-bezier(.22,1,.36,1)}
+.planner-arrows button:hover{background:var(--sage-soft)}
+.planner-arrows button:active{transform:scale(.88)}
+@media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .workspace-switch::before,html:not([data-motion="full"]) .planner-views::before{transition:none}}

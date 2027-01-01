@@ -6,13 +6,13 @@ import { JSDOM, VirtualConsole } from "jsdom";
 const planner = await readFile(new URL("../desktop/planner.js", import.meta.url), "utf8");
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js?v=2"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=3"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="repeat.js?v=3"></script>', "<script>" + repeat + "</script>")
+  .replace('<script src="planner.js?v=4"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
-  .replace('<script src="repeat.js?v=2"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=3"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="repeat.js?v=3"></script>', "<script>" + webRepeat + "</script>")
+  .replace('<script src="planner.js?v=4"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html) {
   const errors = [];
@@ -85,7 +85,7 @@ test("web preview opens the planner and saves a block", async () => {
   const byId = id => document.getElementById(id);
   try {
     byId("plannerTab").click();
-    await new Promise(resolve => window.setTimeout(resolve, 180));
+    await new Promise(resolve => window.setTimeout(resolve, 500));
     assert.equal(byId("plannerView").hidden, false);
     byId("plannerAdd").click();
     assert.equal(byId("scheduleDialog").open, true);
@@ -104,7 +104,7 @@ test("calendar plans, edits, completes and removes a block using the shared sche
   const app = openDashboard();
   const { document, window } = app;
   const byId = id => document.getElementById(id);
-  const wait = () => new Promise(resolve => window.setTimeout(resolve, 180));
+  const wait = () => new Promise(resolve => window.setTimeout(resolve, 500));
   const submit = () => byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
   try {
     byId("plannerTab").click();
@@ -115,9 +115,9 @@ test("calendar plans, edits, completes and removes a block using the shared sche
     byId("plannerNext").click();
     const period = byId("plannerPeriod").textContent;
     document.querySelector('[data-planner-mode="week"]').click();
-    assert.equal(document.querySelectorAll(".planner-track").length, 7);
+    assert.equal(document.querySelectorAll("#plannerGrid .planner-track").length, 7);
     document.querySelector('[data-planner-mode="day"]').click();
-    assert.equal(document.querySelectorAll(".planner-track").length, 1);
+    assert.equal(document.querySelectorAll("#plannerGrid .planner-track").length, 1);
     document.querySelector('[data-planner-mode="month"]').click();
     assert.equal(byId("plannerPeriod").textContent, period);
     byId("plannerAdd").click();
@@ -171,7 +171,6 @@ test("recurring blocks honor the end count and deleted occurrences stay deleted"
     byId("quickAddSession").click();
     const start = byId("scheduleDay").value;
     byId("scheduleTitle").value = "Daily practice";
-    byId("repeatToggle").click();
     byId("repeatFrequency").value = "daily"; change("repeatFrequency");
     byId("repeatEnd").value = "count"; change("repeatEnd");
     byId("repeatCount").value = "3";
@@ -207,13 +206,11 @@ test("weekly series can be stopped from a future occurrence", () => {
     byId("quickAddSession").click();
     const start = byId("scheduleDay").value;
     byId("scheduleTitle").value = "Weekly review";
-    byId("repeatToggle").click();
     byId("repeatFrequency").value = "weekly"; change("repeatFrequency");
     submit();
     byId("scheduleDate").value = shift(start,7); change("scheduleDate");
     assert.equal(read().schedule.length, 2);
     document.querySelector("#scheduleList .icon-button[title='Edit block']").click();
-    byId("repeatToggle").click();
     byId("repeatScope").value = "future"; change("repeatScope");
     byId("repeatFrequency").value = "never"; change("repeatFrequency");
     submit();
@@ -232,9 +229,9 @@ test("a day time slot opens a prefilled quick planner and saves", async () => {
   const byId = id => document.getElementById(id);
   try {
     byId("plannerTab").click();
-    await new Promise(resolve => window.setTimeout(resolve, 180));
+    await new Promise(resolve => window.setTimeout(resolve, 500));
     document.querySelector('[data-planner-mode="day"]').click();
-    const slot = document.querySelectorAll(".planner-slot")[23];
+    const slot = document.querySelectorAll("#plannerGrid .planner-slot")[23];
     slot.getBoundingClientRect = () => ({ top: 100, left: 20, width: 200, height: 48 });
     slot.dispatchEvent(new window.MouseEvent("click", { bubbles: true, detail: 1, clientX: 70, clientY: 101 }));
     assert.equal(byId("quickBlock").hidden, false);
@@ -258,9 +255,9 @@ test("weekly quick planner transfers its date and time to full options", async (
   const byId = id => document.getElementById(id);
   try {
     byId("plannerTab").click();
-    await new Promise(resolve => window.setTimeout(resolve, 180));
+    await new Promise(resolve => window.setTimeout(resolve, 500));
     document.querySelector('[data-planner-mode="week"]').click();
-    const slot = document.querySelector(".planner-slot:not(:disabled)");
+    const slot = document.querySelector("#plannerGrid .planner-slot:not(:disabled)");
     slot.click();
     assert.equal(byId("quickBlock").hidden, false);
     const day = byId("quickDay").value;
@@ -270,6 +267,62 @@ test("weekly quick planner transfers its date and time to full options", async (
     assert.equal(byId("scheduleDialog").open, true);
     assert.equal(byId("scheduleDay").value, day);
     assert.equal(byId("scheduleTitle").value, "Weekly slot");
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("repeat choices live in the repeat control and reveal only relevant settings", () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("quickAddSession").click();
+    assert.equal(byId("repeatFrequency").closest(".repeat-control") !== null, true);
+    assert.equal(byId("repeatPanel").hidden, true);
+    assert.equal(document.querySelector('label[for="repeatFrequency"]').textContent.includes("Frequency"), false);
+    byId("repeatFrequency").value = "weekly";
+    byId("repeatFrequency").dispatchEvent(new window.Event("change"));
+    assert.equal(byId("repeatPanel").hidden, false);
+    assert.equal(byId("repeatDays").hidden, false);
+    byId("repeatFrequency").value = "never";
+    byId("repeatFrequency").dispatchEvent(new window.Event("change"));
+    assert.equal(byId("repeatPanel").hidden, true);
+    assert.equal(document.querySelector(".quick-head .planner-dialog-kicker"), null);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("workspace, view and date changes animate even when Windows requests reduced motion in full mode", async () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const calls = [];
+  window.matchMedia = () => ({ matches: true });
+  window.Element.prototype.animate = function (frames, options) {
+    calls.push({ element: this, frames, options });
+    return { finished: Promise.resolve(), cancel() {} };
+  };
+  try {
+    document.documentElement.dataset.motion = "full";
+    byId("plannerTab").click();
+    assert.ok(calls.some(c => c.element === byId("plannerView") && c.frames[0].opacity === 0));
+    await Promise.resolve();
+    calls.length = 0;
+    document.querySelector('[data-planner-mode="week"]').click();
+    assert.ok(calls.some(c => c.element.classList.contains("planner-grid-exit")));
+    assert.ok(calls.some(c => c.frames[0].transform.includes("24px")));
+    calls.length = 0;
+    byId("plannerNext").click();
+    assert.ok(calls.some(c => c.element.classList.contains("planner-grid-exit")));
+    document.documentElement.dataset.motion = "system";
+    calls.length = 0;
+    byId("plannerPrev").click();
+    assert.equal(calls.length, 0);
+    assert.equal(document.querySelector(".planner-grid-exit"), null);
     assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();

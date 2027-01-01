@@ -96,13 +96,12 @@ function createStudyRepeats({getState,saveState,todayKey,parseDate,makeId}){
     $("repeatEndDate").disabled=!active||$("repeatEnd").value!=="date";
     $("repeatCount").hidden=$("repeatEnd").value!=="count";
     $("repeatCount").disabled=!active||$("repeatEnd").value!=="count";
-    $("repeatSummary").textContent=frequency==="never"?"Never":({daily:"Daily",weekly:"Weekly",monthly:"Monthly",yearly:"Yearly"}[frequency]||"Never");
+    $("repeatPanel").hidden=frequency==="never"&&!seriesFor(openedItem);
     $("repeatScopeHelp").hidden=!seriesFor(openedItem)||$("repeatScope").value!=="future";
   }
   function open(item,day){
     openedItem=item||null;openedDay=day;
     const series=seriesFor(item),r=series?.rule||initialRule(day);
-    $("repeatPanel").hidden=true;$("repeatToggle").setAttribute("aria-expanded","false");
     $("repeatScopeRow").hidden=!series;$("repeatScope").value="single";
     $("repeatFrequency").value=r.frequency;
     $("repeatInterval").value=r.interval||1;
@@ -120,15 +119,11 @@ function createStudyRepeats({getState,saveState,todayKey,parseDate,makeId}){
     const days=Array.from($("repeatDays").querySelectorAll("input:checked"),n=>Number(n.value));
     const end=$("repeatEnd").value,endDate=$("repeatEndDate").value,count=Number($("repeatCount").value);
     if(frequency!=="never"&&(!Number.isInteger(interval)||interval<1||interval>99))return null;
-    if(frequency==="weekly"&&!days.length){$("repeatPanel").hidden=false;$("repeatToggle").setAttribute("aria-expanded","true");$("repeatDays").querySelector("input").focus();return null;}
+    if(frequency==="weekly"&&!days.length){$("repeatPanel").hidden=false;$("repeatDays").querySelector("input").focus();return null;}
     if(frequency!=="never"&&end==="date"&&(!endDate||endDate<day))return null;
     if(frequency!=="never"&&end==="count"&&(!Number.isInteger(count)||count<1||count>999))return null;
     return {scope,rule:{frequency,interval,days,end,endDate,count}};
   }
-  $("repeatToggle").addEventListener("click",()=>{
-    const panel=$("repeatPanel");panel.hidden=!panel.hidden;
-    $("repeatToggle").setAttribute("aria-expanded",String(!panel.hidden));
-  });
   ["repeatFrequency","repeatEnd","repeatScope"].forEach(id=>$(id).addEventListener("change",sync));
   $("scheduleDay").addEventListener("change",()=>{
     const day=$("scheduleDay").value;

@@ -1213,7 +1213,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 @media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
 </style>
-<link rel="stylesheet" href="planner.css?v=3">
+<link rel="stylesheet" href="planner.css?v=4">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1427,11 +1427,13 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
       <div class="form-field"><label for="scheduleDay">DATE</label><input id="scheduleDay" type="date" required></div>
       <div class="form-field"><label for="scheduleTime">START TIME</label><input id="scheduleTime" type="time" required></div>
     </div>
-    <button class="repeat-toggle" id="repeatToggle" type="button" aria-expanded="false" aria-controls="repeatPanel"><span>↻ Repeat</span><span id="repeatSummary">Never</span><span aria-hidden="true">⌄</span></button>
+    <div class="repeat-control">
+      <label for="repeatFrequency">↻ Repeat</label>
+      <select id="repeatFrequency" aria-controls="repeatPanel"><option value="never">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select>
+    </div>
     <section class="repeat-panel" id="repeatPanel" aria-label="Repeat options" hidden>
       <div class="repeat-row" id="repeatScopeRow" hidden><label for="repeatScope">Apply changes to</label><select id="repeatScope"><option value="single">This block only</option><option value="future">This and future blocks</option></select></div>
       <p class="repeat-help" id="repeatScopeHelp" hidden>Future planned blocks in this series will be replaced. Completed blocks stay.</p>
-      <div class="repeat-row"><label for="repeatFrequency">Frequency</label><select id="repeatFrequency"><option value="never">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
       <div class="repeat-row" id="repeatIntervalRow" hidden><label for="repeatInterval">Every</label><input id="repeatInterval" type="number" min="1" max="99" value="1"></div>
       <fieldset class="repeat-days" id="repeatDays" hidden><legend>On days</legend>
         <label><input type="checkbox" value="0" aria-label="Monday">M</label><label><input type="checkbox" value="1" aria-label="Tuesday">T</label><label><input type="checkbox" value="2" aria-label="Wednesday">W</label><label><input type="checkbox" value="3" aria-label="Thursday">T</label><label><input type="checkbox" value="4" aria-label="Friday">F</label><label><input type="checkbox" value="5" aria-label="Saturday">S</label><label><input type="checkbox" value="6" aria-label="Sunday">S</label>
@@ -1448,8 +1450,8 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 
 <section class="quick-block" id="quickBlock" role="dialog" aria-label="Quick study block" hidden>
   <form id="quickBlockForm">
-    <div class="quick-head"><span class="planner-dialog-kicker">STUDY PLANNER</span><button id="quickClose" type="button" aria-label="Close quick planner">×</button></div>
-    <label class="quick-title-label" for="quickTitle">Study block title</label>
+    <div class="quick-head"><button id="quickClose" type="button" aria-label="Close quick planner">×</button></div>
+    <label class="visually-hidden" for="quickTitle">Study block title</label>
     <input id="quickTitle" type="text" maxlength="80" placeholder="Add a title" required>
     <div class="quick-fields">
       <label>DATE<input id="quickDay" type="date" required></label>
@@ -1527,8 +1529,8 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
   </div>
 </dialog>
 
-<script src="repeat.js?v=2"></script>
-<script src="planner.js?v=3"></script>
+<script src="repeat.js?v=3"></script>
+<script src="planner.js?v=4"></script>
 <script>
 (function(){
 "use strict";
