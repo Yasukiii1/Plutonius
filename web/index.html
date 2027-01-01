@@ -1959,7 +1959,6 @@ function completedToday(){return getDaySessions(todayKey());}
 function populateSubjectSelects(){
   const select=$("scheduleSubject");
   select.replaceChildren();
-  const unassigned=el("option","","Unassigned");unassigned.value="";select.appendChild(unassigned);
   SUBJECTS.forEach(subject=>{const option=el("option","",subject.name);option.value=subject.id;select.appendChild(option);});
   const focusSubject=$("focusSubject");
   focusSubject.replaceChildren();
@@ -2144,7 +2143,7 @@ function openScheduleDialog(id,source){
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
   $("scheduleTitle").value=item?item.title:"";
   $("scheduleDescription").value=item?(item.description||""):"";
-  $("scheduleSubject").value=item?(item.subjectId||""):"math";
+  $("scheduleSubject").value=item&&subjectById(item.subjectId)?item.subjectId:(subjectById("math")?"math":SUBJECTS[0]?.id||"");
   $("scheduleDuration").value=String(item?(item.durationMinutes||25):25);
   $("scheduleDay").min=todayKey();
   $("scheduleDay").value=day;
@@ -2415,8 +2414,12 @@ function renderSubjects(){
     const status=current?(state.timer.running?" · +"+formatMinutes(liveMinutes)+" live":" · paused"):"";
     const meta=el("small","",sessions.length+" tracked "+(sessions.length===1?"session":"sessions")+status);
     select.append(name,meta);card.append(top,select);
-    select.addEventListener("click",event=>{if(subjectsEditing){event.preventDefault();event.stopPropagation();beginSubjectRename(subject,name);return;}selectSubject(subject.id);});
-    select.addEventListener("dblclick",event=>{if(!subjectsEditing){event.preventDefault();openSubjectOverview(subject,card);}});
+    select.addEventListener("click",event=>{
+      if(subjectsEditing){event.preventDefault();event.stopPropagation();beginSubjectRename(subject,name);return;}
+      selectSubject(subject.id);
+      const source=Array.from(grid.children).find(child=>child.dataset.motionKey===subject.id)||card;
+      openSubjectOverview(subject,source);
+    });
     remove.addEventListener("click",event=>{event.stopPropagation();deleteSubject(subject.id);});
     grid.appendChild(card);
   });
