@@ -1,7 +1,7 @@
 /* Desktop calendar. Study blocks share the dashboard's existing local state. */
 function createDesktopPlanner(api){
   const {getState,todayKey,parseDate,subjectById,subjectName,formatTime,formatMinutes,ensureRepeats,
-    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock,blockColor}=api;
+    openScheduleDialog,openDeleteConfirmation,showToast,update,isActiveBlock,getSubjects,saveQuickBlock,blockColor,blockPatternImage}=api;
   const $=id=>document.getElementById(id);
   const node=(tag,cls,text)=>{
     const n=document.createElement(tag);
@@ -134,7 +134,10 @@ function createDesktopPlanner(api){
   }
   function chip(item){
     const chip=node("span","planner-chip"+(item.done?" is-done":""),subjectName(item.subjectId));
-    color(chip,item);chip.title=item.title;return chip;
+    color(chip,item);
+    const pattern=blockPatternImage(item.patternId);
+    if(pattern){chip.style.backgroundImage=pattern;chip.style.backgroundSize="120px 68px";}
+    chip.title=item.title;return chip;
   }
   function monthGrid(){
     const date=parseDate(selected),first=new Date(date.getFullYear(),date.getMonth(),1);
@@ -162,6 +165,9 @@ function createDesktopPlanner(api){
   function blockCard(item,compact=false){
     const card=button("planner-block"+(item.done?" is-done":""),"",()=>openBlock(item.id,card));
     color(card,item);
+    const pattern=blockPatternImage(item.patternId);
+    card.style.backgroundImage=pattern;
+    if(pattern)card.style.backgroundSize="120px 68px";
     const meta=node("small","");
     const range=node("span","planner-block-time");renderRange(range,timeMinutes(item.time),item.durationMinutes);
     meta.append(range);

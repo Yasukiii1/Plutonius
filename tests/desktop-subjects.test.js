@@ -7,12 +7,12 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=10"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=11"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=10"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=11"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html, configure) {
   const errors = [];
@@ -154,6 +154,47 @@ test("calendar plans, edits, completes and removes a block using the shared sche
   } finally {
     app.dom.window.close();
   }
+});
+
+test("block customization offers ten patterns and saves only the applied design", async () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const pause = () => new Promise(resolve => window.setTimeout(resolve, 290));
+  try {
+    byId("plannerTab").click();
+    byId("plannerAdd").click();
+    byId("scheduleTitle").value = "Contour study";
+    byId("customizeBlock").click();
+    assert.equal(byId("blockPatternDialog").open, true);
+    assert.equal(byId("scheduleDialog").open, true);
+    const choices = [...document.querySelectorAll(".block-pattern-option")];
+    assert.equal(choices.length, 10);
+    assert.equal(choices[0].dataset.pattern, "none");
+    assert.equal(choices[0].getAttribute("aria-pressed"), "true");
+    choices.find(choice => choice.dataset.pattern === "contour").click();
+    byId("applyBlockPattern").click();
+    await pause();
+    assert.equal(byId("blockPatternDialog").open, false);
+    assert.equal(byId("scheduleDialog").open, true);
+    assert.equal(byId("schedulePatternSummary").textContent, "Contour drift");
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    let saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule[0].patternId, "contour");
+    assert.match(document.querySelector("#plannerGrid .planner-chip").style.backgroundImage, /data:image\/svg\+xml/);
+    document.querySelector('[data-planner-mode="week"]').click();
+    let card = document.querySelector("#plannerGrid .planner-block");
+    assert.match(card.style.backgroundImage, /data:image\/svg\+xml/);
+    card.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 20, clientY: 20 }));
+    document.querySelector(".planner-context-action").click();
+    assert.equal(byId("schedulePatternId").value, "contour");
+    byId("customizeBlock").click();
+    document.querySelector('[data-pattern="none"]').click();
+    byId("cancelBlockPattern").click();
+    await pause();
+    assert.equal(byId("schedulePatternSummary").textContent, "Contour drift");
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
 });
 
 test("recurring blocks honor the end count and deleted occurrences stay deleted", () => {
