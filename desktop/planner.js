@@ -20,6 +20,26 @@ function createDesktopPlanner(api){
   const motionAllowed=()=>document.documentElement.dataset.motion!=="system"||
     !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const ease="cubic-bezier(.22,1,.36,1)";
+  const durationEffects=new WeakMap();
+  function durationText(minutes){
+    const total=Math.max(0,Math.round(Number(minutes)||0));
+    if(total<60)return total+" min";
+    const hours=Math.floor(total/60),rest=total%60;
+    return hours+" h"+(rest?" "+rest+" min":"");
+  }
+  function renderDuration(element,minutes,animate=false){
+    if(!element)return;
+    const unit=Number(minutes)>=60?"hours":"minutes",previous=element.dataset.unit;
+    element.dataset.unit=unit;element.textContent=durationText(minutes);
+    if(animate&&previous&&previous!==unit){
+      durationEffects.get(element)?.cancel();
+      const effect=play(element,[{opacity:0,transform:"translateY(4px) scale(.96)"},
+        {opacity:1,transform:"translateY(0) scale(1)"}],190);
+      if(effect){durationEffects.set(element,effect);effect.finished.then(()=>{
+        if(durationEffects.get(element)===effect){effect.cancel();durationEffects.delete(element);}
+      }).catch(()=>{});}
+    }
+  }
   function play(element,frames,duration=420){
     if(!motionAllowed())return null;
     if(typeof element.animate==="function"){
@@ -141,10 +161,10 @@ function createDesktopPlanner(api){
     const card=button("planner-block"+(item.done?" is-done":""),"",()=>openBlock(item.id,card));
     color(card,item);
     const meta=node("small","");
-    meta.append(node("span","planner-block-time",formatTime(item.time)+" · "),
-      node("span","planner-block-duration",item.durationMinutes+" min"));
+    const duration=node("span","planner-block-duration");renderDuration(duration,item.durationMinutes);
+    meta.append(node("span","planner-block-time",formatTime(item.time)+" · "),duration);
     card.append(node("strong","",item.title),meta);
-    card.title=item.title+" · "+formatTime(item.time)+" · "+item.durationMinutes+" min";
+    card.title=item.title+" · "+formatTime(item.time)+" · "+durationText(item.durationMinutes);
     if(!compact){
       card.append(node("small","",subjectName(item.subjectId)+(item.done?" · Completed":"")));
       if(item.description)card.append(node("p","",item.description));
@@ -239,8 +259,71 @@ function createDesktopPlanner(api){
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const clockTime=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
   let gesture=null,suppressCard=null;
+  let blockMenu=null,menuSource=null;
+  function closeBlockMenu(restore=false){
+    if(!blockMenu)return;
+    blockMenu.remove();blockMenu=null;
+    menuSource?.setAttribute("aria-expanded","false");
+    if(restore)menuSource?.focus({preventScroll:true});
+    menuSource=null;
+  }
+  function showBlockMenu(item,card,x,y){
+    closeBlockMenu();closeQuick(false);clearGridMotion();
+    const menu=node("div","planner-context-menu");
+    menu.setAttribute("role","menu");menu.setAttribute("aria-label","Actions for "+item.title);
+    const action=(label,path,run,danger=false)=>{
+      const b=button("planner-context-action"+(danger?" is-danger":""),"",()=>{
+        closeBlockMenu();run();
+      });
+      b.setAttribute("role","menuitem");
+      const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
+      const stroke=document.createElementNS("http://www.w3.org/2000/svg","path");
+      stroke.setAttribute("d",path);icon.append(stroke);b.append(icon,node("span","",label));return b;
+    };
+    menu.append(
+      action("Edit","m4 20 4-1 11-11-3-3L5 16Z M14 7l3 3",()=>openBlock(item.id,card)),
+      action("Delete","M4 7h16 M9 7V4h6v3 M7 7l1 13h8l1-13 M10 10v7 M14 10v7",()=>{
+        if(isActiveBlock(item.id)){showToast("Reset or finish the active focus session before deleting this block.");return;}
+        openDeleteConfirmation(item.id,card,card);
+      },true)
+    );
+    document.body.append(menu);blockMenu=menu;menuSource=card;
+    card.setAttribute("aria-haspopup","menu");card.setAttribute("aria-expanded","true");
+    const viewport=window.visualViewport, left=viewport?.offsetLeft||0,top=viewport?.offsetTop||0;
+    const width=viewport?.width||window.innerWidth,height=viewport?.height||window.innerHeight;
+    menu.style.left=clampMenu(x,left+8,left+width-(menu.offsetWidth||164)-8)+"px";
+    menu.style.top=clampMenu(y,top+8,top+height-(menu.offsetHeight||88)-8)+"px";
+    menu.addEventListener("keydown",event=>{
+      const buttons=Array.from(menu.querySelectorAll("button")),index=buttons.indexOf(document.activeElement);
+      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeBlockMenu(true);}
+      else if(event.key==="Tab")closeBlockMenu(true);
+      else if(["ArrowDown","ArrowUp","Home","End"].includes(event.key)){
+        event.preventDefault();
+        const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:
+          (index+(event.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length;
+        buttons[next].focus();
+      }
+    });
+    menu.querySelector("button").focus({preventScroll:true});
+  }
+  function clampMenu(n,lo,hi){return Math.max(lo,Math.min(n,Math.max(lo,hi)));}
+  document.addEventListener("pointerdown",event=>{if(blockMenu&&!blockMenu.contains(event.target))closeBlockMenu();},true);
+  document.addEventListener("contextmenu",event=>{if(blockMenu&&!blockMenu.contains(event.target))closeBlockMenu();},true);
+  window.addEventListener("resize",()=>closeBlockMenu());
+  window.addEventListener("scroll",()=>closeBlockMenu(),{passive:true});
+  $("plannerGrid").addEventListener("scroll",()=>closeBlockMenu(),{passive:true});
   function attachBlockGestures(card,item){
     card.classList.add("is-gesturable");
+    card.setAttribute("aria-haspopup","menu");card.setAttribute("aria-expanded","false");
+    card.addEventListener("contextmenu",event=>{
+      event.preventDefault();event.stopPropagation();showBlockMenu(item,card,event.clientX,event.clientY);
+    });
+    card.addEventListener("keydown",event=>{
+      if(event.key==="ContextMenu"||(event.shiftKey&&event.key==="F10")){
+        event.preventDefault();const r=card.getBoundingClientRect();showBlockMenu(item,card,r.left+8,r.top+8);
+      }
+    });
     const edgeAt=(y,r)=>y-r.top<=Math.min(7,r.height/4)?"top":
       r.bottom-y<=Math.min(7,r.height/4)?"bottom":"move";
     card.addEventListener("pointermove",event=>{
@@ -303,7 +386,7 @@ function createDesktopPlanner(api){
     const dismiss=button("dialog-close","×",close);dismiss.setAttribute("aria-label","Close overlapping blocks");
     head.append(title,dismiss);inner.append(head);
     group.entries.forEach(({item})=>{
-      const row=button("planner-stack-row",item.title+" · "+formatTime(item.time)+" · "+item.durationMinutes+" min",()=>{
+      const row=button("planner-stack-row",item.title+" · "+formatTime(item.time)+" · "+durationText(item.durationMinutes),()=>{
         close();openBlock(item.id,source);
       });
       color(row,item);inner.append(row);
@@ -351,8 +434,10 @@ function createDesktopPlanner(api){
       g.preview.style.width="calc("+p.width+"% - 4px)";
       g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
       g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
-      g.preview.textContent=clockTime(start)+" · "+length+" min";
-      g.ghostSmall.textContent=clockTime(start)+" · "+length+" min";
+      g.previewTime.textContent=clockTime(start)+" · ";
+      g.ghostTime.textContent=clockTime(start)+" · ";
+      renderDuration(g.previewDuration,length,true);
+      renderDuration(g.ghostDuration,length,true);
     }
     const p=g.placement||{left:0,width:100};
     const left=r.left+r.width*p.left/100+2,width=Math.max(20,r.width*p.width/100-4);
@@ -400,8 +485,13 @@ function createDesktopPlanner(api){
     ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;ghost.inert=true;
     Object.assign(ghost.style,{left:g.rect.left+"px",top:g.rect.top+"px",width:g.rect.width+"px",
       height:g.rect.height+"px",transformOrigin:"top left"});
-    document.body.append(ghost);g.ghost=ghost;g.ghostSmall=ghost.querySelector("small");
+    document.body.append(ghost);g.ghost=ghost;
+    g.ghostTime=ghost.querySelector(".planner-block-time");
+    g.ghostDuration=ghost.querySelector(".planner-block-duration");
     g.preview=node("div","planner-drop-preview");g.preview.setAttribute("aria-hidden","true");
+    g.previewTime=node("span","");g.previewDuration=node("span","planner-block-duration");
+    renderDuration(g.previewDuration,g.item.durationMinutes);
+    g.preview.append(g.previewTime,g.previewDuration);
   }
   document.addEventListener("pointermove",event=>{
     const g=gesture;if(!g||event.pointerId!==g.pointer)return;
@@ -514,6 +604,7 @@ function createDesktopPlanner(api){
   }
   function refresh(force=false){
     if(!force&&$("plannerView").hidden)return;
+    closeBlockMenu();
     const d=parseDate(selected),start=monday(d),end=shift(start,6);
     const first=mode==="month"?new Date(d.getFullYear(),d.getMonth(),1):mode==="week"?start:d;
     const last=mode==="month"?new Date(d.getFullYear(),d.getMonth()+1,0):mode==="week"?end:d;
@@ -531,7 +622,7 @@ function createDesktopPlanner(api){
   }
   function switchWorkspace(next){
     if(next===workspace)return;
-    closeQuick(false);clearGridMotion();
+    closeQuick(false);closeBlockMenu();clearGridMotion();
     const previous=workspace;
     workspace=next;clearTimeout(transition);
     const study=$("studyView"),calendar=$("plannerView"),target=next==="study"?study:calendar;

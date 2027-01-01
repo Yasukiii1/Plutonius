@@ -1228,15 +1228,17 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 .timer-defaults{margin-right:auto;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
 .block-color-picker{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
 .block-color-picker legend{margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.06em}
-.block-color-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.block-color-option{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2);font-size:11px;cursor:pointer}
+.block-color-options{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;align-items:center}
+.block-color-option{position:relative;display:grid;place-items:center;width:min(34px,100%);aspect-ratio:1;justify-self:center;min-width:0;border:2px solid transparent;border-radius:50%;cursor:pointer}
 .block-color-option input{position:absolute;opacity:0;width:1px;height:1px}
-.block-color-option i{width:15px;height:15px;flex:none;border-radius:50%;background:var(--swatch)}
-.block-color-option:has(input:checked){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 13%,var(--surface));color:var(--ink)}
+.block-color-option i{width:min(23px,85%);aspect-ratio:1;border-radius:50%;background:var(--swatch)}
+.block-color-option:has(input:checked){border-color:var(--swatch)}
+.block-color-option:has(input:checked)::after{content:"✓";position:absolute;color:white;font-size:13px;font-weight:700;text-shadow:0 1px 2px #0009;pointer-events:none}
 .block-color-option:has(input:focus-visible){outline:2px solid var(--swatch);outline-offset:2px}
+.block-color-name{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.3}
 @media(max-width:800px){.timer-mode-tools{width:100%}.timer-settings-dialog .dialog-inner{padding:18px}}
 </style>
-<link rel="stylesheet" href="planner.css?v=7">
+<link rel="stylesheet" href="planner.css?v=9">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1574,7 +1576,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 </dialog>
 
 <script src="repeat.js?v=4"></script>
-<script src="planner.js?v=7"></script>
+<script src="planner.js?v=9"></script>
 <script>
 (function(){
 "use strict";
@@ -1625,8 +1627,15 @@ function renderBlockColors(container,item){
     const input=document.createElement("input");input.type="radio";input.name=container.id+"Color";
     input.value=c.id;input.checked=c.id===selected;
     const dot=document.createElement("i");dot.setAttribute("aria-hidden","true");
-    label.append(input,dot,document.createTextNode(c.name));container.append(label);
+    label.title=c.name;input.setAttribute("aria-label",c.name);
+    label.append(input,dot);container.append(label);
   });
+  const name=document.createElement("output");name.className="block-color-name";
+  name.textContent=BLOCK_COLORS.find(c=>c.id===selected).name;name.setAttribute("aria-live","polite");
+  container.append(name);
+  container.onchange=()=>{
+    name.textContent=BLOCK_COLORS.find(c=>c.id===readBlockColor(container))?.name||"";
+  };
 }
 function readBlockColor(container){return container.querySelector("input:checked")?.value||"green";}
 const todayKey=(date=new Date())=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");

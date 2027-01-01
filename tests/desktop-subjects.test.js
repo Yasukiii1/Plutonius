@@ -7,12 +7,12 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=7"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=9"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=7"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=9"></script>', "<script>" + webPlanner + "</script>");
 
 function openDashboard(savedState, markup = html, configure) {
   const errors = [];
@@ -330,7 +330,7 @@ test("workspace, view and date changes animate even when Windows requests reduce
   }
 });
 
-test("past blocks can be created, moved and resized, and custom durations survive editing", () => {
+test("past blocks can be created, moved and resized, and custom durations survive editing", async () => {
   const app = openDashboard(undefined, webHtml);
   const { document, window } = app;
   const byId = id => document.getElementById(id);
@@ -376,6 +376,18 @@ test("past blocks can be created, moved and resized, and custom durations surviv
     pointer(document, "pointerup", 100, 650);
     assert.equal(read().time, "09:00");
     assert.equal(read().durationMinutes, 45);
+    card = setup(648, 54);
+    pointer(card, "pointerdown", 100, 700);
+    pointer(document, "pointermove", 100, 724);
+    await new Promise(resolve => window.setTimeout(resolve, 40));
+    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-duration").textContent, "1 h 5 min");
+    assert.equal(document.querySelector(".planner-drop-preview .planner-block-duration").textContent, "1 h 5 min");
+    pointer(document, "pointermove", 100, 712);
+    await new Promise(resolve => window.setTimeout(resolve, 40));
+    assert.equal(document.querySelector(".planner-gesture-ghost .planner-block-duration").textContent, "55 min");
+    pointer(document, "pointerup", 100, 700);
+    assert.equal(read().durationMinutes, 45);
+    await new Promise(resolve => window.setTimeout(resolve, 360));
     setup(648, 54).click();
     assert.equal(byId("scheduleDuration").value, "45");
     assert.deepEqual(app.errors, []);
@@ -565,6 +577,40 @@ test("dragging horizontally stays aligned with the target track", async () => {
     assert.match(ghost.style.transform, /translate3d\(0px,/);
     pointer(document, "pointerup", 180, 615);
     assert.equal(JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule[0].time, "08:20");
+    assert.deepEqual(app.errors, []);
+  } finally { app.dom.window.close(); }
+});
+
+test("calendar context menu edits and confirms deletion, and swatches follow the requested order", () => {
+  const d = new Date();
+  const date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  const app = openDashboard(JSON.stringify({ schedule: [
+    { id: "one", title: "Review", subjectId: "math", date, time: "10:00", durationMinutes: 45 }
+  ] }), webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const openMenu = () => document.querySelector("#plannerGrid .planner-block").dispatchEvent(
+    new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 100, clientY: 100, button: 2 })
+  );
+  try {
+    byId("plannerTab").click();
+    document.querySelector('[data-planner-mode="week"]').click();
+    openMenu();
+    assert.equal(document.querySelectorAll('[role="menuitem"]').length, 2);
+    document.querySelector('[role="menuitem"]').click();
+    assert.equal(byId("scheduleDialog").open, true);
+    assert.deepEqual(Array.from(byId("blockColorOptions").querySelectorAll("input"), n => n.value),
+      ["red", "orange", "yellow", "green", "blue", "purple", "pink", "grey", "black"]);
+    const blue = byId("blockColorOptions").querySelector('[value="blue"]');
+    blue.checked = true; blue.dispatchEvent(new window.Event("change", { bubbles: true }));
+    assert.equal(byId("blockColorOptions").querySelector("output").textContent, "Blue");
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    document.querySelector('[data-planner-mode="day"]').click();
+    openMenu();
+    document.querySelectorAll('[role="menuitem"]')[1].click();
+    assert.equal(byId("confirmDialog").open, true);
+    byId("confirmDelete").click();
+    assert.equal(JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule.length, 0);
     assert.deepEqual(app.errors, []);
   } finally { app.dom.window.close(); }
 });
