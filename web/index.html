@@ -1237,16 +1237,14 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 .block-color-option:has(input:focus-visible){outline:2px solid var(--swatch);outline-offset:2px}
 .block-color-name{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.3}
 @media(max-width:800px){.timer-mode-tools{width:100%}.timer-settings-dialog .dialog-inner{padding:18px}}
-/* The countdown keeps its height while allowing room for hours. */
-.timer-orbit{width:min(100%,clamp(270px,25vw,310px));aspect-ratio:320/260}
+/* Use the circular ring at every duration and scale the hour display to fit. */
 .timer-ring-progress{stroke-dasharray:100;stroke-dashoffset:100;transform:none}
-.timer-core .timer.has-hours{font-size:clamp(37px,3.65vw,49px);letter-spacing:-.075em}
+.timer-core .timer.has-hours{font-size:clamp(32px,3.4vw,44px);letter-spacing:-.075em}
 .study-time-fields{display:flex;gap:8px;align-items:end}
 .timer-unit{display:grid;gap:4px}
 .timer-unit>span{font-size:10px;color:var(--muted)}
 @media(max-width:600px){
-  .timer-orbit{width:min(78vw,290px)}
-  .timer-core .timer.has-hours{font-size:clamp(32px,9.5vw,44px)}
+  .timer-core .timer.has-hours{font-size:clamp(28px,8.5vw,40px)}
   .timer-setting-row:has(.study-time-fields){grid-template-columns:1fr}
   .study-time-fields{justify-content:flex-start}
 }
@@ -1311,10 +1309,10 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
           <div class="focus-main">
             <div class="timer-side">
               <div class="timer-orbit" id="timerOrbit" data-mode="focus" data-progress="0" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <svg class="timer-orbit-svg" viewBox="0 0 320 260" aria-hidden="true" focusable="false">
-                  <ellipse class="timer-ring-track" cx="160" cy="130" rx="142" ry="112"/>
-                  <path class="timer-ring-progress" id="timerRingProgress" d="M160 18 A142 112 0 1 1 160 242 A142 112 0 1 1 160 18" pathLength="100"/>
-                  <circle class="timer-ring-marker" id="timerRingMarker" cx="160" cy="18" r="6"/>
+                <svg class="timer-orbit-svg" viewBox="0 0 260 260" aria-hidden="true" focusable="false">
+                  <circle class="timer-ring-track" cx="130" cy="130" r="112"/>
+                  <path class="timer-ring-progress" id="timerRingProgress" d="M130 18 A112 112 0 1 1 130 242 A112 112 0 1 1 130 18" pathLength="100"/>
+                  <circle class="timer-ring-marker" id="timerRingMarker" cx="130" cy="18" r="6"/>
 </svg>
                 <div class="timer-core">
                   <div class="timer" id="timerClock" role="timer" aria-live="off">25:00</div>
@@ -2870,7 +2868,7 @@ function paintTimer(){
   const angle=ringPercent/100*Math.PI*2-Math.PI/2;
   const point=typeof ring.getPointAtLength==="function"
     ?ring.getPointAtLength(ring.getTotalLength()*ringPercent/100)
-    :{x:160+142*Math.cos(angle),y:130+112*Math.sin(angle)};
+    :{x:130+112*Math.cos(angle),y:130+112*Math.sin(angle)};
   marker.setAttribute("cx",String(point.x.toFixed(3)));
   marker.setAttribute("cy",String(point.y.toFixed(3)));
   marker.style.opacity=ringPercent>0&&ringPercent<100?"1":"0";
