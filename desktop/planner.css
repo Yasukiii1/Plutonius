@@ -262,3 +262,14 @@ html[data-theme="dark"] .quick-block,html[data-theme="dark"] .schedule-dialog{--
   .planner-track .planner-block strong,.planner-track .planner-block small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .quick-block :is(input,select),html:not([data-motion="full"]) .schedule-dialog :is(input,select,textarea){transition:none}}
+
+/* Center the quick planner in the visible phone viewport, including with the keyboard open. */
+@media(max-width:700px),(pointer:coarse){
+  .quick-block{width:min(440px,calc(var(--quick-visible-width, 100vw) - 24px));
+    max-height:calc(var(--quick-visible-height, 100dvh) - 24px);overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch}
+  .quick-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick-block :is(input,select){min-width:0;font-size:16px}
+  .quick-block #quickTitle{font-size:20px}
+  .quick-head button{min-width:32px;min-height:32px}
+}

@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-html{scrollbar-width:thin;scrollbar-color:#8ea795 #d9e1da}
+html{scrollbar-width:thin;scrollbar-color:#8ea795 #d9e1da;scrollbar-gutter:stable}
 html::-webkit-scrollbar{width:13px;height:13px}
 html::-webkit-scrollbar-track{background:var(--canvas);border-left:1px solid var(--line)}
 html::-webkit-scrollbar-thumb{min-height:42px;border:3px solid transparent;border-radius:999px;background:linear-gradient(180deg,#9bb39f,#6c8777) padding-box}
@@ -30,8 +30,6 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#87a58e,#5
 html::-webkit-scrollbar-corner{background:var(--canvas)}
 html.dialog-page-locked{overflow-y:hidden}
 html.dialog-page-locked body{padding-right:var(--dialog-scrollbar-compensation,0px)}
-html:has(dialog[open]){scrollbar-width:none}
-html:has(dialog[open])::-webkit-scrollbar{display:none}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -8%,rgba(255,255,255,.82),transparent 54%),var(--canvas);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(102,128,112,.10) .65px,transparent .65px);background-size:20px 20px;opacity:.48}
 button,input,select{font:inherit}
@@ -1213,7 +1211,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 @media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
 </style>
-<link rel="stylesheet" href="planner.css?v=5">
+<link rel="stylesheet" href="planner.css?v=6">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1530,7 +1528,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 </dialog>
 
 <script src="repeat.js?v=3"></script>
-<script src="planner.js?v=5"></script>
+<script src="planner.js?v=6"></script>
 <script>
 (function(){
 "use strict";
@@ -2160,7 +2158,7 @@ function renderSchedule(){
 function lockDialogPageScroll(){
   const root=document.documentElement;
   if(root.classList.contains("dialog-page-locked"))return;
-  const scrollbarWidth=Math.max(0,window.innerWidth-root.clientWidth);
+const scrollbarWidth=window.CSS?.supports?.("scrollbar-gutter","stable")?0:Math.max(0,window.innerWidth-root.clientWidth);
   root.style.setProperty("--dialog-scrollbar-compensation",scrollbarWidth+"px");
   root.classList.add("dialog-page-locked");
 }

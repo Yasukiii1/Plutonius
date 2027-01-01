@@ -66,7 +66,35 @@ function createDesktopPlanner(api){
     gridMotion={overlay,animations:effects};
     gridTimer=window.setTimeout(clearGridMotion,460);
   }
-  let slotSource=null,slotAnchor=null;
+  let slotSource=null,slotAnchor=null,quickPositionFrame=0;
+  const mobileQuick=()=>window.matchMedia?.("(max-width: 700px), (pointer: coarse)").matches||window.innerWidth<=700;
+  function positionQuick(){
+    const popup=$("quickBlock");
+    if(popup.hidden||!slotAnchor)return;
+    if(mobileQuick()){
+      // Safari's layout viewport stays tall when the keyboard opens.
+      const viewport=window.visualViewport;
+      const width=viewport?.width||window.innerWidth,height=viewport?.height||window.innerHeight;
+      const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
+      popup.style.setProperty("--quick-visible-width",width+"px");
+      popup.style.setProperty("--quick-visible-height",height+"px");
+      const boxWidth=popup.offsetWidth||Math.min(440,width-24);
+      const boxHeight=popup.offsetHeight||Math.min(320,height-24);
+      popup.style.left=Math.max(x+12,x+(width-boxWidth)/2)+"px";
+      popup.style.top=Math.max(y+12,y+(height-boxHeight)/2)+"px";
+      return;
+    }
+    popup.style.removeProperty("--quick-visible-width");popup.style.removeProperty("--quick-visible-height");
+    const width=popup.offsetWidth||320,height=popup.offsetHeight||300;
+    const {x,y}=slotAnchor;
+    const left=x+14+width<=window.innerWidth-12?x+14:x-width-14;
+    popup.style.left=Math.max(12,Math.min(left,window.innerWidth-width-12))+"px";
+    popup.style.top=Math.max(12,Math.min(y-20,window.innerHeight-height-12))+"px";
+  }
+  function queueQuickPosition(){
+    if(quickPositionFrame||$("quickBlock").hidden)return;
+    quickPositionFrame=requestAnimationFrame(()=>{quickPositionFrame=0;positionQuick();});
+  }
   const itemsFor=key=>getState().schedule.filter(b=>b.date===key)
     .sort((a,b)=>String(a.time).localeCompare(String(b.time)));
   const color=(element,id)=>{
@@ -149,6 +177,7 @@ function createDesktopPlanner(api){
     const popup=$("quickBlock");
     if(popup.hidden)return;
     popup.hidden=true;
+    if(quickPositionFrame){cancelAnimationFrame(quickPositionFrame);quickPositionFrame=0;}
     const source=slotSource;slotSource=null;slotAnchor=null;
     source?.classList.remove("is-slot-active");
     if(restore)source?.focus({preventScroll:true});
@@ -167,15 +196,13 @@ function createDesktopPlanner(api){
     const preferred=getState().timer?.subjectId;
     if(preferred)subjects.value=preferred;
     const popup=$("quickBlock");popup.hidden=false;
-    const rect=source.getBoundingClientRect(),box=popup.getBoundingClientRect();
-    slotAnchor={top:rect.top,left:rect.left};
+    const rect=source.getBoundingClientRect();
     const x=event.detail?event.clientX:rect.left+Math.min(60,rect.width/2);
     const y=event.detail?event.clientY:rect.top;
-    const width=box.width||320,height=box.height||300;
-    const left=x+14+width<=window.innerWidth-12?x+14:x-width-14;
-    popup.style.left=Math.max(12,Math.min(left,window.innerWidth-width-12))+"px";
-    popup.style.top=Math.max(12,Math.min(y-20,window.innerHeight-height-12))+"px";
-    $("quickTitle").focus({preventScroll:true});
+    slotAnchor={top:rect.top,left:rect.left,x,y};
+    positionQuick();
+    // On phones, open the keyboard only when the title is tapped.
+    if(!mobileQuick())$("quickTitle").focus({preventScroll:true});
   }
   function quickDraft(){
     return {title:$("quickTitle").value,date:$("quickDay").value,time:$("quickTime").value,
@@ -198,10 +225,13 @@ function createDesktopPlanner(api){
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("quickBlock").hidden){event.preventDefault();closeQuick();}});
   $("plannerGrid").addEventListener("scroll",()=>{
     if(!slotSource||!slotAnchor)return;
+    if(mobileQuick()){queueQuickPosition();return;}
     const rect=slotSource.getBoundingClientRect();
     if(Math.abs(rect.top-slotAnchor.top)>1||Math.abs(rect.left-slotAnchor.left)>1)closeQuick(false);
   },{passive:true});
-  window.addEventListener("resize",()=>closeQuick(false));
+  window.addEventListener("resize",queueQuickPosition,{passive:true});
+  window.visualViewport?.addEventListener("resize",queueQuickPosition,{passive:true});
+  window.visualViewport?.addEventListener("scroll",queueQuickPosition,{passive:true});
   // Pointer gestures operate in calendar minutes, with five-minute snapping.
   const snap=n=>Math.round(n/5)*5;
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -228,16 +258,22 @@ function createDesktopPlanner(api){
         day:item.date,active:false,preview:null,ghost:null,frame:0};
     });
   }
-  function trackAt(x){
-    const tracks=Array.from($("plannerGrid").querySelectorAll(".planner-track"));
-    return tracks.find(t=>{const r=t.getBoundingClientRect();return x>=r.left&&x<=r.right;})||
-      (x<tracks[0]?.getBoundingClientRect().left?tracks[0]:tracks[tracks.length-1]);
+  function measureGesture(g){
+    const grid=$("plannerGrid");
+    g.gridRect=grid.getBoundingClientRect();
+    g.tracks=Array.from(grid.querySelectorAll(".planner-track"),track=>({track,rect:track.getBoundingClientRect()}));
+  }
+  function trackAt(g,x){
+    const tracks=g.tracks;
+    return tracks.find(({rect:r})=>x>=r.left&&x<=r.right)||
+      (x<tracks[0]?.rect.left?tracks[0]:tracks[tracks.length-1]);
   }
   function updateGesture(){
     const g=gesture;if(!g||!g.active)return;
-    const original=g.card.closest(".planner-track"),track=g.kind==="move"?trackAt(g.lastX):original;
-    if(!track)return;
-    const r=track.getBoundingClientRect(),perMinute=r.height/1440;
+    const original=g.card.closest(".planner-track");
+    const entry=g.kind==="move"?trackAt(g,g.lastX):g.tracks.find(t=>t.track===original);
+    if(!entry)return;
+    const {track,rect:r}=entry,perMinute=r.height/1440;
     if(!perMinute)return;
     let start=g.start,length=g.length;
     if(g.kind==="move"){
@@ -249,36 +285,49 @@ function createDesktopPlanner(api){
         start=clamp(g.start+delta,0,end-5);length=end-start;
       }else length=clamp(g.length+delta,5,1440-g.start);
     }
+    const changed=g.targetStart!==start||g.targetLength!==length||g.track!==track;
     g.targetStart=start;g.targetLength=length;g.day=track.dataset.date;g.track=track;
     if(g.preview.parentElement!==track)track.append(g.preview);
-    g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
-    g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
-    g.preview.textContent=clockTime(start)+" · "+length+" min";
+    if(changed){
+      g.preview.style.top="calc(var(--hour-height) * "+start/60+")";
+      g.preview.style.height="calc(var(--hour-height) * "+length/60+")";
+      g.preview.textContent=clockTime(start)+" · "+length+" min";
+      g.ghostSmall.textContent=clockTime(start)+" · "+length+" min";
+    }
     if(g.kind==="move"){
-      g.ghost.style.left=g.lastX-(g.x-g.rect.left)+"px";
-      g.ghost.style.top=g.lastY-(g.y-g.rect.top)+"px";
+      g.ghost.style.transform="translate3d("+(g.lastX-g.x)+"px,"+(g.lastY-g.y)+"px,0)";
     }else{
       const rawDelta=((g.lastY-r.top)-(g.y-g.trackTop))/perMinute;
       const end=Math.min(1440,g.start+g.length);
       const liveStart=g.kind==="top"?clamp(g.start+rawDelta,0,end-5):g.start;
       const liveLength=g.kind==="top"?end-liveStart:clamp(g.length+rawDelta,5,1440-g.start);
-      g.ghost.style.left=g.rect.left+"px";
-      g.ghost.style.top=r.top+liveStart*perMinute+"px";
-      g.ghost.style.height=Math.max(5,liveLength*perMinute)+"px";
+      const top=r.top+liveStart*perMinute;
+      g.ghost.style.transform="translate3d(0,"+(top-g.rect.top)+"px,0)";
+      const height=Math.max(5,liveLength*perMinute)+"px";
+      if(g.ghost.style.height!==height)g.ghost.style.height=height;
     }
-    g.ghost.querySelector("small").textContent=clockTime(start)+" · "+length+" min";
   }
-  function scrollGesture(){
+  function gestureFrame(){
     const g=gesture;if(!g||!g.active)return;
-    const grid=$("plannerGrid"),r=grid.getBoundingClientRect();
+    g.frame=0;
+    const grid=$("plannerGrid"),r=g.gridRect;
+    let scrolling=false;
     if(g.lastX>=r.left&&g.lastX<=r.right){
       const speed=g.lastY<r.top+70?-8:g.lastY>r.bottom-36?8:0;
-      if(speed){grid.scrollTop+=speed;updateGesture();}
+      if(speed){
+        const before=grid.scrollTop;grid.scrollTop+=speed;
+        if(grid.scrollTop!==before){measureGesture(g);scrolling=true;}
+      }
     }
-    g.frame=requestAnimationFrame(scrollGesture);
+    updateGesture();
+    if(scrolling)g.frame=requestAnimationFrame(gestureFrame);
+  }
+  function queueGesture(){
+    if(gesture?.active&&!gesture.frame)gesture.frame=requestAnimationFrame(gestureFrame);
   }
   function beginGesture(g){
     g.active=true;closeQuick(false);clearGridMotion();
+    measureGesture(g);
     document.body.classList.add("planner-is-dragging");
     g.card.classList.add("is-gesture-source");
     try{g.card.setPointerCapture(g.pointer);}catch{}
@@ -287,15 +336,14 @@ function createDesktopPlanner(api){
     ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;ghost.inert=true;
     Object.assign(ghost.style,{left:g.rect.left+"px",top:g.rect.top+"px",width:g.rect.width+"px",
       height:g.rect.height+"px",transformOrigin:"top left"});
-    document.body.append(ghost);g.ghost=ghost;
+    document.body.append(ghost);g.ghost=ghost;g.ghostSmall=ghost.querySelector("small");
     g.preview=node("div","planner-drop-preview");g.preview.setAttribute("aria-hidden","true");
-    g.frame=requestAnimationFrame(scrollGesture);
   }
   document.addEventListener("pointermove",event=>{
     const g=gesture;if(!g||event.pointerId!==g.pointer)return;
     g.lastX=event.clientX;g.lastY=event.clientY;
     if(!g.active&&Math.hypot(g.lastX-g.x,g.lastY-g.y)>=5)beginGesture(g);
-    if(g.active){event.preventDefault();updateGesture();}
+    if(g.active){event.preventDefault();queueGesture();}
   },{passive:false});
   function endGesture(cancel=false){
     const g=gesture;if(!g)return;
@@ -316,6 +364,8 @@ function createDesktopPlanner(api){
       }
     }
     if(!cancel&&preview&&from.width&&from.height&&motionAllowed()){
+      // Rebase the compositor transform before the existing drop animation.
+      Object.assign(g.ghost.style,{left:from.left+"px",top:from.top+"px",transform:"none"});
       const dx=preview.left-from.left,dy=preview.top-from.top;
       const sx=preview.width/from.width,sy=preview.height/from.height;
       const effect=play(g.ghost,[{opacity:1,transform:"translate(0,0) scale(1)"},
@@ -328,6 +378,9 @@ function createDesktopPlanner(api){
     if(gesture.active){gesture.lastX=event.clientX;gesture.lastY=event.clientY;updateGesture();}
     endGesture();
   });
+  $("plannerGrid").addEventListener("scroll",()=>{
+    if(gesture?.active){measureGesture(gesture);queueGesture();}
+  },{passive:true});
   document.addEventListener("pointercancel",event=>{if(gesture&&event.pointerId===gesture.pointer)endGesture(true);});
   window.addEventListener("blur",()=>endGesture(true));
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gesture){event.preventDefault();endGesture(true);}});

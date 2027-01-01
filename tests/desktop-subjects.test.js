@@ -7,14 +7,14 @@ const planner = await readFile(new URL("../desktop/planner.js", import.meta.url)
 const repeat = await readFile(new URL("../desktop/repeat.js", import.meta.url), "utf8");
 const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=3"></script>', "<script>" + repeat + "</script>")
-  .replace('<script src="planner.js?v=5"></script>', "<script>" + planner + "</script>");
+  .replace('<script src="planner.js?v=6"></script>', "<script>" + planner + "</script>");
 const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
 const webRepeat = await readFile(new URL("../web/repeat.js", import.meta.url), "utf8");
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=3"></script>', "<script>" + webRepeat + "</script>")
-  .replace('<script src="planner.js?v=5"></script>', "<script>" + webPlanner + "</script>");
+  .replace('<script src="planner.js?v=6"></script>', "<script>" + webPlanner + "</script>");
 
-function openDashboard(savedState, markup = html) {
+function openDashboard(savedState, markup = html, configure) {
   const errors = [];
   const console = new VirtualConsole();
   console.on("jsdomError", error => errors.push(error));
@@ -27,6 +27,7 @@ function openDashboard(savedState, markup = html) {
       window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
       window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
       window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+      configure?.(window);
       if (savedState) window.localStorage.setItem("study-orbit-v4", savedState);
     }
   });
@@ -413,6 +414,36 @@ test("weekly blocks move between dates and past time slots remain available", ()
     const saved = JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule[0];
     assert.equal(saved.date, "2000-01-04");
     assert.equal(saved.time, "08:20");
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("phone quick planner stays open and recenters when the keyboard changes the visual viewport", async () => {
+  let viewport;
+  const app = openDashboard(undefined, webHtml, window => {
+    viewport = new window.EventTarget();
+    Object.assign(viewport, { width: 390, height: 700, offsetLeft: 0, offsetTop: 0 });
+    Object.defineProperty(window, "visualViewport", { value: viewport, configurable: true });
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+  });
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    document.querySelector('[data-planner-mode="day"]').click();
+    document.querySelector("#plannerGrid .planner-slot").click();
+    const popup = byId("quickBlock");
+    assert.equal(popup.hidden, false);
+    assert.notEqual(document.activeElement, byId("quickTitle"));
+    assert.equal(popup.style.left, "12px");
+    Object.assign(viewport, { height: 350, offsetTop: 45 });
+    viewport.dispatchEvent(new window.Event("resize"));
+    await new Promise(resolve => window.setTimeout(resolve, 40));
+    assert.equal(popup.hidden, false);
+    assert.equal(popup.style.getPropertyValue("--quick-visible-height"), "350px");
+    assert.equal(popup.style.top, "60px");
     assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();
