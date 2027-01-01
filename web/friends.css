@@ -104,8 +104,14 @@ button.friends-heat-cell:hover,button.friends-heat-cell:focus-visible{outline:2p
 .achievement-card:hover,.achievement-card:focus-visible{transform:translateY(-2px) scale(1.08);filter:brightness(1.05)}
 .achievement-card:focus-visible{outline:2px solid var(--tier-color);outline-offset:2px}
 .achievement-popover{position:fixed;inset:0;margin:auto;width:min(310px,calc(100vw - 40px));box-sizing:border-box;padding:17px;border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);color:var(--ink);box-shadow:0 16px 55px #17251c30}
-.achievement-popover[open]{animation:achievement-in .2s cubic-bezier(.2,.8,.2,1) both}
-.achievement-popover::backdrop{background:#17251c25}
+.achievement-popover[open]{animation:achievement-in .42s cubic-bezier(.16,1,.3,1) both}
+.achievement-popover::backdrop{background:#17251c32;animation:achievement-shade-in .3s ease both}
+.achievement-popover[open].is-closing{animation:achievement-out .2s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+.achievement-popover.is-closing::backdrop{animation:achievement-shade-out .2s ease both}
+.achievement-popover[open]:not(.is-closing) .achievement-popover-head{animation:achievement-content-in .32s .05s ease both}
+.achievement-popover[open]:not(.is-closing) p,
+.achievement-popover[open]:not(.is-closing) .achievement-status,
+.achievement-popover[open]:not(.is-closing) .achievement-progress{animation:achievement-content-in .32s .1s ease both}
 .achievement-popover-head{display:flex;align-items:center;gap:10px}
 .achievement-popover-head .achievement-emblem{width:42px;height:42px;flex:none}
 .achievement-popover-head h3{font:500 21px var(--serif);margin:2px 0 0}
@@ -115,8 +121,15 @@ button.friends-heat-cell:hover,button.friends-heat-cell:focus-visible{outline:2p
 .achievement-status{color:var(--muted);font-size:12px}
 .achievement-progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}
 .achievement-progress span{display:block;height:100%;background:var(--tier-color)}
-@keyframes achievement-in{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){.achievement-card,.achievement-popover[open]{animation:none;transition:none}.achievement-card:hover,.achievement-card:focus-visible{transform:none}}
+@keyframes achievement-in{from{opacity:0;transform:translateY(14px) scale(.92)}65%{opacity:1;transform:translateY(-2px) scale(1.015)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes achievement-out{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(8px) scale(.96)}}
+@keyframes achievement-content-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes achievement-shade-in{from{background:#17251c00}to{background:#17251c32}}
+@keyframes achievement-shade-out{from{background:#17251c32}to{background:#17251c00}}
+@media(prefers-reduced-motion:reduce){
+  .achievement-card,.achievement-popover[open],.achievement-popover[open] *, .achievement-popover::backdrop{animation:none!important;transition:none!important}
+  .achievement-card:hover,.achievement-card:focus-visible{transform:none}
+}
 @keyframes profile-dialog-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes profile-dialog-out{to{opacity:0;transform:translateY(6px) scale(.985)}}
 @media(prefers-reduced-motion:reduce){.friends-dialog,.friends-dialog *{animation:none!important;transition:none!important}}

@@ -9,7 +9,7 @@ const [source,repeat,planner,friends]=await Promise.all(["index.html","repeat.js
 const achievements=await read("achievements.js");
 const html=source.replace('<script src="repeat.js?v=4"></script>',"<script>"+repeat+"</script>")
   .replace('<script src="planner.js?v=13"></script>',"<script>"+planner+"</script>")
-  .replace('<script src="achievements.js?v=2"></script>',"<script>"+achievements+"</script>")
+  .replace('<script src="achievements.js?v=3"></script>',"<script>"+achievements+"</script>")
   .replace('<script src="friends.js?v=3"></script>',"<script>"+friends+"</script>");
 function open(saved) {
   const errors=[],console=new VirtualConsole();
@@ -48,6 +48,28 @@ test("all 74 achievements open compact accessible details",()=>{
     dialog.querySelector("button").click();
     assert.equal(dialog.open,false);
     assert.equal(a.d.activeElement,card);
+    assert.deepEqual(a.errors,[]);
+  }finally{a.dom.window.close();}
+});
+
+test("achievement dismissal waits for exit motion and supports Escape",()=>{
+  const a=open();
+  try{
+    a.w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
+    a.d.getElementById("friendsTab").click();
+    const card=a.d.querySelector(".achievement-card"),dialog=a.d.querySelector(".achievement-popover");
+    card.click();
+    const cancel=new a.w.Event("cancel",{cancelable:true});
+    dialog.dispatchEvent(cancel);
+    assert.equal(cancel.defaultPrevented,true);
+    assert.equal(dialog.open,true);
+    assert.equal(dialog.classList.contains("is-closing"),true);
+    const end=new a.w.Event("animationend",{bubbles:true});
+    Object.defineProperty(end,"animationName",{value:"achievement-out"});
+    dialog.dispatchEvent(end);
+    assert.equal(dialog.open,false);
+    assert.equal(a.d.activeElement,card);
+    assert.equal(dialog.classList.contains("is-closing"),false);
     assert.deepEqual(a.errors,[]);
   }finally{a.dom.window.close();}
 });

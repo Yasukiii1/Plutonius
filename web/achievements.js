@@ -190,8 +190,20 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
     section.append(head);
     const grid=el("div","achievement-grid");
     const dialog=el("dialog","achievement-popover");
+    const view=dialog.ownerDocument.defaultView;
+    let closeTimer=0;
+    function finishClose(){
+      view.clearTimeout(closeTimer);closeTimer=0;
+      if(typeof dialog.close==="function")dialog.close();
+      else {dialog.removeAttribute("open");dialog._trigger?.focus();}
+      dialog.classList.remove("is-closing");
+    }
     function close(){
-      if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");
+      if(!dialog.open||dialog.classList.contains("is-closing"))return;
+      if(view.matchMedia?.("(prefers-reduced-motion: reduce)").matches){finishClose();return;}
+      dialog.classList.add("is-closing");
+      // The timeout also handles interrupted animations and background tabs.
+      closeTimer=view.setTimeout(finishClose,260);
     }
     function show(b,trigger){
       const earned=unlocked.has(b.id);
@@ -213,9 +225,17 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
       }
       dialog.setAttribute("aria-labelledby",heading.id);
       dialog._trigger=trigger;
+      dialog.classList.remove("is-closing");
       if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
     }
-    dialog.addEventListener("close",()=>dialog._trigger?.focus());
+    dialog.addEventListener("close",()=>{
+      view.clearTimeout(closeTimer);closeTimer=0;
+      dialog.classList.remove("is-closing");dialog._trigger?.focus();
+    });
+    dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+    dialog.addEventListener("animationend",e=>{
+      if(e.target===dialog&&e.animationName==="achievement-out"&&dialog.classList.contains("is-closing"))finishClose();
+    });
     dialog.addEventListener("click",e=>{if(e.target===dialog){
       const r=dialog.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();

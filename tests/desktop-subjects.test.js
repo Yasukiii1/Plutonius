@@ -15,7 +15,7 @@ const webAchievements = await readFile(new URL("../web/achievements.js", import.
 const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
   .replace('<script src="repeat.js?v=4"></script>', "<script>" + webRepeat + "</script>")
   .replace('<script src="planner.js?v=13"></script>', "<script>" + webPlanner + "</script>")
-  .replace('<script src="achievements.js?v=2"></script>', "<script>" + webAchievements + "</script>")
+  .replace('<script src="achievements.js?v=3"></script>', "<script>" + webAchievements + "</script>")
   .replace('<script src="friends.js?v=3"></script>', "<script>" + webFriends + "</script>");
 
 test("calendar blocks remain editable after restoring a focus timer", () => {
