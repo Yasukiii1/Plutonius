@@ -308,10 +308,12 @@ html[data-theme="dark"] .planner-context-action.is-danger{color:#f28b91}
 @media(prefers-reduced-motion:reduce){html:not([data-motion="full"]) .planner-context-menu{animation:none}}
 
 .block-pattern-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.block-pattern-setting.full{grid-column:1/-1;min-height:78px;padding:12px 14px}
 .block-pattern-setting>div{display:grid;gap:2px}
 .block-pattern-label{color:var(--muted);font:700 9px var(--mono);letter-spacing:.08em}
 .block-pattern-setting output{color:var(--ink);font-size:12px;font-weight:600}
-.block-pattern-setting button{min-height:34px;padding:0 14px}
+.block-pattern-setting-preview{width:92px;height:50px;flex:none;border:1px solid color-mix(in srgb,var(--pattern-accent,#648b70) 28%,var(--line));border-radius:8px;background-color:color-mix(in srgb,var(--pattern-accent,#648b70) 25%,var(--surface));background-position:center;background-size:120px 68px;box-shadow:inset 0 1px 3px rgba(35,50,40,.08)}
+.block-pattern-setting button{min-height:44px;padding:0 17px;border-radius:9px;font-size:12px}
 .pattern-dialog{width:min(540px,calc(100% - 28px));max-height:min(680px,calc(100dvh - 28px));overflow:auto;border-color:color-mix(in srgb,var(--sage) 28%,var(--line));box-shadow:0 30px 90px rgba(33,48,39,.22)}
 .pattern-dialog .dialog-inner{padding:23px}
 .pattern-dialog .dialog-head{margin-bottom:16px}
@@ -328,4 +330,5 @@ html[data-theme="dark"] .planner-context-action.is-danger{color:#f28b91}
 .pattern-dialog .dialog-actions{margin-top:16px;padding-top:13px;border-top:1px solid var(--line)}
 html[data-theme="dark"] .block-pattern-option[aria-pressed="true"]{background:color-mix(in srgb,var(--sage) 14%,var(--surface))}
 @media(max-width:520px){.pattern-dialog .dialog-inner{padding:17px}.block-pattern-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.block-pattern-sample{height:58px}.pattern-dialog .dialog-head h2{font-size:25px}}
+@media(max-width:520px){.block-pattern-setting.full{min-height:72px;padding:10px;gap:9px}.block-pattern-setting-preview{width:65px;height:44px}.block-pattern-setting button{min-height:42px;padding:0 12px}}
 @media(prefers-reduced-motion:reduce){.block-pattern-option{transition:none}}
