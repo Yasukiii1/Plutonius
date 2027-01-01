@@ -1194,8 +1194,8 @@ html::view-transition-old(root),html::view-transition-new(root){animation-durati
 /* Keep transient surfaces on opacity and transform. Avoid repainting blur and
    animating every child of a popup on lower-powered devices. */
 .dialog::backdrop,.cloud-sync-dialog::backdrop{backdrop-filter:none}
-.weekly-hover-card{transform:translateY(6px) scale(.985);transform-origin:18px 100%;transition:opacity .16s ease-out,transform .2s var(--motion-ease-out),visibility 0s linear .2s;will-change:auto}
-.weekly-hover-card.is-visible{transform:translateY(0) scale(1);transition:opacity .16s ease-out,transform .2s var(--motion-ease-out),visibility 0s;animation:none}
+.weekly-hover-card{transform:translateY(9px) scale(.975);transform-origin:18px 100%;transition:opacity .2s ease-out,transform .28s var(--motion-ease-out),visibility 0s linear .28s;will-change:auto}
+.weekly-hover-card.is-visible{transform:translateY(0) scale(1);transition:opacity .2s ease-out,transform .28s var(--motion-ease-out),visibility 0s;animation:none}
 .weekly-hover-card.is-visible .weekly-hover-subject{animation:none}
 .weekly-chart rect[data-bar]{transition:transform .16s ease-out}
 .weekly-chart rect[data-bar]:hover,.weekly-chart rect[data-bar]:focus-visible{filter:none}
@@ -1680,7 +1680,7 @@ const Motion=(()=>{
 })();
 
 function syncMotionPreference(){
-  try{motionPreference=localStorage.getItem("study-orbit-motion")==="full"?"full":"system";}catch{motionPreference="system";}
+  try{motionPreference=localStorage.getItem("study-orbit-motion")==="system"?"system":"full";}catch{motionPreference="full";}
   const button=$("motionToggle");
   document.documentElement.dataset.motion=motionPreference;
   if(!button)return;
@@ -2102,9 +2102,9 @@ function openDialogAnimated(dialog,source){
     dialog.style.transformOrigin=originX+"% "+originY+"%";
   }else dialog.style.transformOrigin="50% 50%";
   Motion.play(dialog,[
-    {opacity:0,transform:"translateY(8px) scale(.985)"},
+    {opacity:0,transform:"translateY(12px) scale(.97)"},
     {opacity:1,transform:"translateY(0) scale(1)"}
-  ],{duration:210,easing:"cubic-bezier(.22,1,.36,1)"});
+  ],{duration:290,easing:"cubic-bezier(.22,1,.36,1)"});
 }
 
 function openDeleteConfirmation(id,row,source){
@@ -2335,6 +2335,9 @@ function renderWeekly(){
 }
 
 function showWeeklyDayStats(day){
+  const card=$("weeklyHoverCard");
+  const switching=card.classList.contains("is-visible")&&card.dataset.day!==day.key;
+  card.dataset.day=day.key;
   const groups=new Map();
   const add=(id,minutes,count=0)=>{
     if(minutes<=0&&count<=0)return;
@@ -2362,7 +2365,15 @@ function showWeeklyDayStats(day){
     const meta=el("span","weekly-hover-subject-meta",entry.count+" "+(entry.count===1?"session":"sessions"));
     item.append(dot,name,time,meta);subjects.appendChild(item);
   });
-  const card=$("weeklyHoverCard");card.classList.add("is-visible");card.setAttribute("aria-hidden","false");
+  card.classList.add("is-visible");card.setAttribute("aria-hidden","false");
+  if(switching){
+    Motion.play($("weeklyHoverDate").parentElement,[
+      {opacity:.55,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}
+    ],{duration:160});
+    Motion.play(subjects,[
+      {opacity:.55,transform:"translateY(3px)"},{opacity:1,transform:"translateY(0)"}
+    ],{duration:160});
+  }
 }
 
 function currentFocusElapsedSeconds(){
