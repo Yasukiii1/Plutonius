@@ -1,0 +1,82 @@
+.topbar{position:relative;display:grid;grid-template-columns:minmax(100px,1fr) auto minmax(260px,1fr)}
+.top-actions{justify-content:flex-end}
+.workspace-switch,.planner-views{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.workspace-switch button,.planner-views button{border:0;background:transparent;color:var(--muted);border-radius:8px;padding:8px 19px;font-weight:600;font-size:13px;transition:background-color .18s,color .18s,box-shadow .18s}
+.workspace-switch button[aria-pressed="true"],.planner-views button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #263a291c}
+.workspace-view[hidden]{display:none!important}
+.workspace-view.is-entering{animation:workspace-in .28s cubic-bezier(.22,1,.36,1) both}
+.workspace-view.is-leaving{animation:workspace-out .14s ease-in both;pointer-events:none}
+@keyframes workspace-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes workspace-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-4px)}}
+.planner-view{padding-top:12px;min-height:65vh}
+.planner-toolbar,.planner-controls,.planner-arrows{display:flex;align-items:center;gap:10px}
+.planner-toolbar{justify-content:space-between;flex-wrap:wrap;margin-bottom:21px}
+.planner-toolbar h1{margin:3px 0 0;font:500 clamp(34px,3.6vw,50px)/1.12 var(--serif);letter-spacing:-.045em;color:var(--ink)}
+.planner-controls{flex-wrap:wrap}
+.planner-button,.planner-arrows,.planner-add{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600}
+.planner-button{padding:8px 14px;min-height:36px}
+.planner-arrows{gap:0;overflow:hidden}
+.planner-arrows button{width:36px;height:35px;border:0;background:transparent;color:var(--ink);font:24px/1 var(--sans)}
+.planner-arrows button+button{border-left:1px solid var(--line)}
+.planner-views button{font-size:12px;padding:6px 12px}
+.planner-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;align-items:start;gap:18px}
+.planner-grid-wrap,.planner-agenda{border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow-soft)}
+.planner-weekdays,.planner-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.planner-weekdays{background:var(--surface-2);border-bottom:1px solid var(--line)}
+.planner-weekdays span{text-align:center;padding:11px 0;color:var(--muted);font:600 11px var(--sans);letter-spacing:.035em}
+.planner-cell{min-height:clamp(83px,8vw,125px);min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 5px;background:var(--surface);color:var(--ink);text-align:left;transition:background .16s}
+.planner-cell:nth-child(7n){border-right:0}
+.planner-cell:nth-last-child(-n+7){border-bottom:0}
+.planner-cell.is-outside{background:var(--surface-2);color:var(--muted)}
+.planner-cell.is-selected{background:var(--sage-soft);box-shadow:inset 0 0 0 1.5px var(--sage)}
+.planner-cell:hover{background:color-mix(in srgb,var(--sage) 10%,var(--surface))}
+.planner-number{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;font:600 12px var(--sans)}
+.planner-cell.is-today .planner-number{box-shadow:inset 0 0 0 1px var(--sage)}
+.planner-cell.is-selected .planner-number{background:var(--sage-dark);color:white}
+.planner-chip,.planner-block{--block-color:#789582;background:color-mix(in srgb,var(--block-color) 25%,var(--surface));color:var(--ink)}
+.planner-chip{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:3px 5px;border-radius:5px;font-size:10px;font-weight:600}
+.planner-chip:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--block-color);flex:none}
+.planner-chip.more{background:transparent;color:var(--muted)}
+.planner-chip.more:before{display:none}
+.planner-agenda{padding:18px 15px}
+.planner-agenda h2{margin:4px 0 1px;font:500 27px/1.2 var(--serif);letter-spacing:-.035em}
+.planner-sub,.planner-empty{color:var(--muted);font-size:12px;margin:0}
+.planner-blocks{display:grid;gap:9px;margin:15px 0}
+.planner-block{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--block-color);border-radius:9px;padding:11px 10px;transition:filter .16s,transform .16s}
+.planner-block:hover{filter:brightness(.97);transform:translateY(-1px)}
+.planner-block strong,.planner-block small{display:block;overflow-wrap:anywhere}
+.planner-block strong{font-size:14px;line-height:1.35}
+.planner-block small{font-size:11px;color:var(--ink-2)}
+.planner-block p{font-size:12px;margin:5px 0 0;color:var(--ink-2)}
+.planner-block.is-done strong{text-decoration:line-through}
+.planner-add{width:100%;padding:10px;background:var(--sage-dark);border-color:var(--sage-dark);color:#fff}
+.planner-add:hover:not(:disabled){filter:brightness(1.08)}
+.planner-week{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));min-width:520px}
+.planner-single-day{grid-template-columns:48px minmax(0,1fr);min-width:0}
+.planner-grid-wrap.is-time-grid{max-height:630px;overflow:auto}
+.planner-week-head{position:sticky;top:0;z-index:2;background:var(--surface-2)}
+.planner-week-head{padding:9px 2px;text-align:center;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.planner-week-head button{border:0;background:transparent;color:var(--ink);font-weight:700;border-radius:12px}
+.planner-week-head button[aria-pressed="true"]{background:var(--sage-dark);color:white}
+.planner-hours{display:grid;grid-template-rows:repeat(24,40px);font-size:10px;color:var(--muted);text-align:right;padding-right:5px}
+.planner-track{position:relative;min-height:960px;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent 39px,var(--line) 39px,var(--line) 40px)}
+.planner-track .planner-block{position:absolute;left:2px;width:calc(100% - 4px);padding:2px 3px;overflow:hidden;border-radius:4px}
+.planner-track .planner-block strong,.planner-track .planner-block small{font-size:9px;line-height:1.15}
+.planner-block-actions{display:flex;gap:7px;flex-wrap:wrap;padding:5px 1px 1px}
+.planner-block-actions button{border:0;background:transparent;color:var(--ink-2);font-size:11px;padding:3px 4px;border-radius:5px}
+.planner-block-actions button:hover{background:var(--sage-soft)}
+.planner-day-list{padding:20px;display:grid;gap:12px}
+.schedule-dialog{width:min(500px,calc(100% - 30px));max-width:500px}
+.schedule-dialog::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sage-dark),var(--sage),transparent 85%)}
+.planner-dialog-kicker{font:600 10px/1.4 var(--mono);letter-spacing:.13em;color:var(--sage);margin-bottom:6px}
+.schedule-dialog .dialog-inner{padding:26px}
+.schedule-dialog .dialog-head{padding-bottom:15px;border-bottom:1px solid var(--line);margin-bottom:19px}
+.schedule-dialog .dialog-head h2{font-size:30px;letter-spacing:-.035em}
+.schedule-dialog .form-grid{gap:14px}
+.schedule-dialog .form-field input,.schedule-dialog .form-field select,.schedule-dialog textarea{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink);border-radius:10px}
+.schedule-dialog textarea{font-size:14px;min-height:70px}
+.schedule-dialog .dialog-actions{padding-top:15px;border-top:1px solid var(--line)}
+@media(max-width:1050px){.planner-layout{grid-template-columns:minmax(0,1fr) 230px;gap:12px}}
+@media(max-width:800px){.topbar{display:flex;flex-wrap:wrap}.workspace-switch{order:3;margin:auto}.planner-layout{grid-template-columns:1fr}.planner-grid-wrap{overflow:auto}.planner-cell{min-height:75px}.planner-agenda{max-width:none}}
+@media(max-width:520px){.planner-cell{padding:4px 2px;min-height:59px}.planner-chip{font-size:8px;padding:2px}.planner-number{width:20px;height:20px}.planner-controls{gap:6px}.schedule-dialog .dialog-inner{padding:18px}}
+@media(prefers-reduced-motion:reduce){.workspace-view.is-entering,.workspace-view.is-leaving{animation:none}.workspace-switch button,.planner-views button,.planner-cell,.planner-block{transition:none}}

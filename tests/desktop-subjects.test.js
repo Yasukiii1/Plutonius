@@ -3,13 +3,18 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM, VirtualConsole } from "jsdom";
 
-const html = await readFile(new URL("../desktop/index.html", import.meta.url), "utf8");
+const planner = await readFile(new URL("../desktop/planner.js", import.meta.url), "utf8");
+const html = (await readFile(new URL("../desktop/index.html", import.meta.url), "utf8"))
+  .replace('<script src="planner.js"></script>', "<script>" + planner + "</script>");
+const webPlanner = await readFile(new URL("../web/planner.js", import.meta.url), "utf8");
+const webHtml = (await readFile(new URL("../web/index.html", import.meta.url), "utf8"))
+  .replace('<script src="planner.js"></script>', "<script>" + webPlanner + "</script>");
 
-function openDashboard(savedState) {
+function openDashboard(savedState, markup = html) {
   const errors = [];
   const console = new VirtualConsole();
   console.on("jsdomError", error => errors.push(error));
-  const dom = new JSDOM(html, {
+  const dom = new JSDOM(markup, {
     url: "https://desktop.test/",
     runScripts: "dangerously",
     pretendToBeVisual: true,
@@ -65,6 +70,82 @@ test("renames and additions appear immediately in both subject selectors and per
     } finally {
       reloaded.dom.window.close();
     }
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("web preview opens the planner and saves a block", async () => {
+  const app = openDashboard(undefined, webHtml);
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  try {
+    byId("plannerTab").click();
+    await new Promise(resolve => window.setTimeout(resolve, 180));
+    assert.equal(byId("plannerView").hidden, false);
+    byId("plannerAdd").click();
+    assert.equal(byId("scheduleDialog").open, true);
+    byId("scheduleTitle").value = "Web revision";
+    byId("scheduleTime").value = "13:00";
+    byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.match(byId("plannerBlocks").textContent, /Web revision/);
+    assert.equal(JSON.parse(window.localStorage.getItem("study-orbit-v4")).schedule.length, 1);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test("calendar plans, edits, completes and removes a block using the shared schedule", async () => {
+  const app = openDashboard();
+  const { document, window } = app;
+  const byId = id => document.getElementById(id);
+  const wait = () => new Promise(resolve => window.setTimeout(resolve, 180));
+  const submit = () => byId("scheduleForm").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  try {
+    byId("plannerTab").click();
+    await wait();
+    assert.equal(byId("studyView").hidden, true);
+    assert.equal(byId("plannerView").hidden, false);
+    assert.ok(document.querySelectorAll(".planner-cell").length >= 28);
+    byId("plannerNext").click();
+    const period = byId("plannerPeriod").textContent;
+    document.querySelector('[data-planner-mode="week"]').click();
+    assert.equal(document.querySelectorAll(".planner-track").length, 7);
+    document.querySelector('[data-planner-mode="day"]').click();
+    assert.equal(document.querySelectorAll(".planner-track").length, 1);
+    document.querySelector('[data-planner-mode="month"]').click();
+    assert.equal(byId("plannerPeriod").textContent, period);
+    byId("plannerAdd").click();
+    assert.equal(byId("scheduleDialog").open, true);
+    const plannedDay = byId("scheduleDay").value;
+    byId("scheduleTitle").value = "Revision";
+    byId("scheduleDescription").value = "Practice questions";
+    byId("scheduleSubject").value = "chemistry";
+    byId("scheduleTime").value = "10:30";
+    byId("scheduleDuration").value = "45";
+    submit();
+    assert.match(byId("plannerBlocks").textContent, /Revision/);
+    let saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule[0].date, plannedDay);
+    assert.equal(saved.schedule[0].time, "10:30");
+    document.querySelector(".planner-block-actions button").click();
+    saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule[0].done, true);
+    document.querySelectorAll(".planner-block-actions button")[1].click();
+    byId("scheduleTitle").value = "Revised title";
+    submit();
+    assert.match(byId("plannerBlocks").textContent, /Revised title/);
+    document.querySelectorAll(".planner-block-actions button")[2].click();
+    assert.equal(byId("confirmDialog").open, true);
+    byId("confirmDelete").click();
+    saved = JSON.parse(window.localStorage.getItem("study-orbit-v4"));
+    assert.equal(saved.schedule.length, 0);
+    byId("studyTab").click();
+    await wait();
+    assert.equal(byId("studyView").hidden, false);
+    assert.equal(byId("plannerView").hidden, true);
+    assert.deepEqual(app.errors, []);
   } finally {
     app.dom.window.close();
   }

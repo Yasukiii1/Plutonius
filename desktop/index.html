@@ -1213,6 +1213,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
 @media(max-width:600px){.top-actions{gap:6px}.cloud-sync-button{padding:0 9px;font-size:10px}.today-date{display:none}}
 
 </style>
+<link rel="stylesheet" href="planner.css">
 <script src="supabase-config.js"></script>
 </head>
 <body>
@@ -1220,6 +1221,10 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
   <main class="main" id="today">
     <header class="topbar">
       <div class="wordmark"><span class="wordmark-dot"></span> Plutonius</div>
+      <div class="workspace-switch" role="group" aria-label="Workspace">
+        <button type="button" id="studyTab" aria-pressed="true" aria-controls="studyView">Study</button>
+        <button type="button" id="plannerTab" aria-pressed="false" aria-controls="plannerView">Calendar</button>
+      </div>
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
         <button class="cloud-sync-button" id="cloudSyncButton" type="button" style="display:none" tabindex="-1" aria-hidden="true">Sync data</button>
@@ -1228,6 +1233,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
       </div>
     </header>
 
+    <div id="studyView" class="workspace-view">
     <section class="intro">
       <div>
         <div class="eyebrow">YOUR STUDY SPACE / TODAY</div>
@@ -1375,13 +1381,41 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
     </section>
 
     <footer><span>Plutonius · A little progress, consistently.</span><span>LOCAL STUDY SPACE / V4</span></footer>
+    </div>
+    <section id="plannerView" class="workspace-view planner-view" aria-label="Study calendar" hidden>
+      <div class="planner-toolbar">
+        <div><div class="eyebrow" id="plannerCaption">MONTHLY OVERVIEW</div><h1 id="plannerPeriod"></h1></div>
+        <div class="planner-controls">
+          <button class="planner-button" id="plannerToday" type="button">Today</button>
+          <div class="planner-arrows">
+            <button id="plannerPrev" type="button" aria-label="Previous period">‹</button>
+            <button id="plannerNext" type="button" aria-label="Next period">›</button>
+          </div>
+          <div class="planner-views" role="group" aria-label="Calendar view">
+            <button type="button" data-planner-mode="month" aria-pressed="true">Month</button>
+            <button type="button" data-planner-mode="week" aria-pressed="false">Week</button>
+            <button type="button" data-planner-mode="day" aria-pressed="false">Day</button>
+          </div>
+        </div>
+      </div>
+      <div class="planner-layout">
+        <div id="plannerGrid" class="planner-grid-wrap"></div>
+        <aside class="planner-agenda" aria-label="Selected day agenda">
+          <div class="eyebrow">SELECTED DAY</div>
+          <h2 id="plannerDayTitle"></h2>
+          <p id="plannerDaySummary" class="planner-sub"></p>
+          <div id="plannerBlocks" class="planner-blocks"></div>
+          <button class="planner-add" id="plannerAdd" type="button">＋ Plan a block</button>
+        </aside>
+      </div>
+    </section>
   </main>
 </div>
 
 
-<dialog class="dialog" id="scheduleDialog">
+<dialog class="dialog schedule-dialog" id="scheduleDialog" aria-labelledby="scheduleDialogTitle">
   <form class="dialog-inner" id="scheduleForm">
-    <div class="dialog-head"><div><h2 id="scheduleDialogTitle">Add a study block</h2><p>Plan a subject and a time.</p></div><button class="dialog-close" type="button" data-close="scheduleDialog" aria-label="Close">×</button></div>
+    <div class="dialog-head"><div><div class="planner-dialog-kicker" id="scheduleDialogKicker">STUDY PLANNER</div><h2 id="scheduleDialogTitle">Add a study block</h2><p>Plan a subject and a time.</p></div><button class="dialog-close" type="button" data-close="scheduleDialog" aria-label="Close">×</button></div>
     <input type="hidden" id="scheduleId">
     <div class="form-grid">
       <div class="form-field full"><label for="scheduleTitle">WHAT WILL YOU WORK ON?</label><input id="scheduleTitle" type="text" maxlength="80" placeholder="e.g. Review chemical bonding" required></div>
@@ -1461,6 +1495,7 @@ html.theme-transition body,html.theme-transition .panel,html.theme-transition .f
   </div>
 </dialog>
 
+<script src="planner.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1507,6 +1542,7 @@ let selectedSubjectColor="#789582";
 let subjectDeleteTargetId=null;
 let themePreference="light";
 let themeTransitionTimer=null;
+let planner=null;
 
 /* Shared motion controller. All effects are interruptible and respect reduced motion. */
 const Motion=(()=>{
@@ -2031,6 +2067,7 @@ function renderStudyBlockSelect(){
   select.disabled=state.timer.mode==="focus"&&!!state.timer.startedAt;
 }
 function renderSchedule(){
+  planner?.refresh();
   const list=$("scheduleList");
   const previous=Motion.capture(list);
   list.replaceChildren();
@@ -2147,12 +2184,16 @@ function confirmDeleteStudyBlock(){
   });
 }
 
-function openScheduleDialog(id,source){
+function openScheduleDialog(id,source,plannedDay){
   const item=state.schedule.find(s=>s.id===id);
-  const day=item?item.date:($("scheduleDate").value||todayKey());
+  const day=item?item.date:(plannedDay||$("scheduleDate").value||todayKey());
+  if(item&&state.timer.mode==="focus"&&state.timer.startedAt&&state.timer.scheduleId===id){
+    showToast("This block is linked to your active focus session. Reset or finish the session before editing it.");return;
+  }
   if(!day||day<todayKey()){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
   $("scheduleId").value=item?item.id:"";
   $("scheduleDialogTitle").textContent=item?"Edit study block":"Add a study block";
+  $("scheduleDialogKicker").textContent=item?"STUDY PLANNER / EDIT":"STUDY PLANNER / NEW BLOCK";
   $("scheduleTitle").value=item?item.title:"";
   $("scheduleDescription").value=item?(item.description||""):"";
   populateSubjectSelects();
@@ -2740,7 +2781,7 @@ function bindEvents(){
     if(!day||day<todayKey()||(old&&old.date<todayKey())){showToast("Past days are view-only. Choose today or a future date to add a study block.");return;}
     const item={id:id||makeId(),title,description:$("scheduleDescription").value.trim(),subjectId:$("scheduleSubject").value,date:day,time:$("scheduleTime").value,durationMinutes:Number($("scheduleDuration").value)||25,done:old?!!old.done:false};
     if(id)state.schedule=state.schedule.map(s=>s.id===id?item:s);else state.schedule.push(item);
-    state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;renderSchedule();
+    state.selectedDate=item.date;saveState();$("scheduleDate").value=item.date;planner?.selectSavedDay(item.date);renderSchedule();
     closeDialogAnimated($("scheduleDialog"));
     showToast(id?"Study block updated.":"Study block added.");
   });
@@ -2809,6 +2850,12 @@ function initialize(){
   updateDateLabels();
   $("scheduleDate").value=state.selectedDate||todayKey();
   bindEvents();
+  planner=createDesktopPlanner({
+    getState:()=>state, todayKey, parseDate, subjectById, subjectName, formatTime, formatMinutes,
+    openScheduleDialog, openDeleteConfirmation, showToast,
+    update:()=>{saveState();renderSchedule();},
+    isActiveBlock:id=>state.timer.mode==="focus"&&!!state.timer.startedAt&&state.timer.scheduleId===id
+  });
   renderAll();
   restoreTimer();
   initializeCloudSync();
