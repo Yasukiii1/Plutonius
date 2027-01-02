@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plutonius design sketches</title>
+<link rel="stylesheet" href="hand-font.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2eee3;color:#30382f;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:36px 22px 70px}h1,h2,h3,.hand{font-family:Kalam,cursive;line-height:1.2}h1{font-size:clamp(36px,6vw,70px);margin:0}h2{font-size:30px;margin:15px 0 6px}p{margin:8px 0 16px}a{color:#405a42} .intro{max-width:760px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px;margin:26px 0}
+article{border:1.5px solid #737d69;border-radius:17px 11px 19px 12px;background:#fbf7ec;padding:14px;box-shadow:3px 4px #b6b39b55}
+svg{width:100%;height:auto;display:block} .score{display:inline-block;background:#e0e8d4;border:1px solid #737d69;border-radius:9px;padding:3px 9px;font-weight:650}
+button,.link{font:inherit;padding:9px 14px;border:1.5px solid #526e53;border-radius:10px;background:#e0e8d4;color:#30382f;cursor:pointer}
+.link{display:inline-block;text-decoration:none}button[aria-pressed=true]{background:#526e53;color:white}
+.notes{border-top:1px solid #a5aa95;padding-top:18px}li{margin:8px 0}
+</style></head><body><main>
+<div class="intro"><div class="hand">Plutonius · design notebook</div><h1>Three ways to draw study</h1>
+<p>Original interface studies inspired by the supplied references. Each sketch keeps the timer, planning and social tools in view.</p></div>
+<div class="cards" id="cards"></div>
+<section class="notes"><h2>What would make someone keep using it?</h2>
+<ul><li><strong>Field notes wins.</strong> The timer stays prominent, while the planner remains easy to scan. Paper edges and a quiet landscape give the app character.</li>
+<li><strong>Risk of the landscape.</strong> Continuous movement can distract during focus. The local version keeps scenery static and respects reduced-motion preferences.</li>
+<li><strong>Risk of the notebook.</strong> Handwriting on every label slows scanning. Use it for headings and the timer, with plain text for forms and small labels.</li>
+<li><strong>Risk of the stamp board.</strong> Strong color competes with the task list. Reserve color for subjects and selected actions.</li>
+<li><strong>Mobile.</strong> Stack panels, keep controls comfortably sized, and avoid horizontal scrolling for core tasks.</li></ul>
+<p>Scores are design judgments, weighted for readability, focus, distinctiveness and ease of implementation. They are not user-test results.</p>
+<a class="link" href="workspace-sketches.html">View workspace sketches</a>
+<a class="link" href="index.html">Open the refined local interface</a></section>
+<section class="notes"><h2>Research behind the decisions</h2>
+<p>W3C recommends sufficient text contrast and usable pointer targets. Keep small labels in a plain typeface and leave room around controls. Motion should be optional where it is nonessential.</p>
+<ul><li><a href="https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html">W3C contrast guidance</a></li>
+<li><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum">W3C target size guidance</a></li>
+<li><a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions">W3C animation guidance</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion">MDN reduced-motion reference</a></li></ul>
+<p>These guidelines inform the prototype. Full accessibility conformance and real student preferences still need testing.</p></section>
+</main>
+<script>
+const designs=[
+ {name:"Field notes",score:"8.8 / 10",color:"#e0e8d4",accent:"#526e53",desc:"A quiet landscape behind a clear timer and paper panels.",risk:"Keep scenery below the content. This is the refined direction."},
+ {name:"Study notebook",score:"8.1 / 10",color:"#f4dfc8",accent:"#a25c42",desc:"Ruled pages, a large timer and tabbed planning notes.",risk:"Dense ruling can compete with small text. Use lines only in blank areas."},
+ {name:"Stamp board",score:"7.6 / 10",color:"#eadbaa",accent:"#80612e",desc:"Subject stamps and compact cards make progress tactile.",risk:"Many bright stamps create visual noise. Limit the palette to selected subjects."}
+];
+const svg=(d,i)=>`<svg viewBox="0 0 360 285" role="img" aria-label="${d.name} interface sketch" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="rule${i}" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 11H12" stroke="#a9ad96" opacity=".45"/></pattern></defs>
+<rect x="1" y="1" width="358" height="283" rx="12" fill="#f2eee3" stroke="#737d69"/>
+<g stroke="#525c4b" stroke-width="1.5" stroke-linejoin="round" fill="none">
+<path d="M12 37 Q120 35 348 38"/><path d="M13 22l6-9 6 10-7 5z" fill="${d.color}"/>
+<path d="M185 9l131 1 1 22-133 1z" fill="#fbf7ec"/>
+</g><g font-family="Kalam,cursive" fill="#30382f"><text x="30" y="25" font-size="15">Plutonius</text><text x="192" y="25" font-size="11">Study · Calendar · Friends</text>
+<text x="15" y="62" font-size="19">Make progress</text></g>
+<path d="M15 68q65 3 131-1" stroke="${d.accent}" stroke-width="2" fill="none"/>
+<rect x="15" y="80" width="330" height="142" rx="12" fill="${d.color}" stroke="#525c4b" stroke-width="1.6"/>
+${i===1?'<rect x="16" y="81" width="328" height="140" rx="12" fill="url(#rule1)"/>':""}
+${i===0?'<g fill="none" stroke="#829474" opacity=".55"><path d="M16 201q40-27 78-8t82-6 83-7 85 2"/><path d="M16 209q40-27 78-8t82-6 83-7 85 2"/></g>':""}
+<g font-family="Kalam,cursive" fill="#30382f"><text x="27" y="101" font-size="11">Focus studio</text><text x="45" y="154" font-size="42">25:00</text></g>
+<path d="M58 163l72-1 1 24-75 1z" fill="${d.accent}" stroke="#525c4b"/>
+<text x="76" y="179" fill="#fff9ec" font-family="system-ui" font-size="11">Start</text>
+<path d="M199 109l131 2-1 89-132-1z" fill="#fbf7ec" stroke="#525c4b"/>
+<g font-family="system-ui" fill="#30382f" font-size="11"><text x="208" y="130">Subject</text><text x="208" y="151">Mathematics</text><text x="208" y="179">Study block</text></g>
+${[0,1,2].map((n)=>`<path d="M${15+n*112} 235l102 1 1 35-104 1z" fill="${i===2?["#eadbaa","#e0e8d4","#f4dfc8"][n]:"#fbf7ec"}" stroke="#525c4b"/><text x="${23+n*112}" y="257" fill="#30382f" font-family="Kalam,cursive" font-size="12">${["Goal","Plan","Subjects"][n]}</text>`).join("")}
+</svg>`;
+document.getElementById("cards").innerHTML=designs.map((d,i)=>`<article>${svg(d,i)}<h2>${d.name}</h2><span class="score">${d.score}</span><p>${d.desc}</p><p><strong>Critique.</strong> ${d.risk}</p></article>`).join("");
+</script></body></html>

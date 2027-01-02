@@ -16,7 +16,7 @@ function createDesktopPlanner(api){
   const monday=d=>shift(d,-((d.getDay()+6)%7));
   const fmt=(d,options)=>d.toLocaleDateString("en-GB",options);
   let selected=todayKey(),mode="month",workspace="study",animations=[],transition=0;
-  let gridMotion=null,gridTimer=0;
+  let gridMotion=null,gridTimer=0,modeEffects=[];
   const motionAllowed=()=>document.documentElement.dataset.motion!=="system"||
     !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const ease="cubic-bezier(.22,1,.36,1)";
@@ -65,9 +65,34 @@ function createDesktopPlanner(api){
   }
   function clearGridMotion(){
     clearTimeout(gridTimer);
+    modeEffects.forEach(a=>a.cancel());modeEffects=[];
     if(!gridMotion)return;
     gridMotion.animations.forEach(a=>a.cancel());
     gridMotion.overlay.remove();gridMotion=null;
+  }
+  function revealScheduleMode(next){
+    clearGridMotion();
+    mode=next;refresh(true);
+    const view=$("plannerView"),grid=$("plannerGrid");
+    view.dataset.scheduleMode=next;
+    if(!motionAllowed())return;
+    const effect=play(grid,[
+      {opacity:.3,transform:"translateY(-5px)",clipPath:"inset(0 0 96% 0 round 12px)"},
+      {opacity:1,transform:"translateY(0)",clipPath:"inset(0 0 0 0 round 12px)"}
+    ],next==="day"?360:480);
+    if(effect)modeEffects.push(effect);
+    const headings=[...grid.querySelectorAll(".planner-day-heading")];
+    headings.forEach((heading,i)=>{
+      if(typeof heading.animate!=="function")return;
+      const a=heading.animate([{opacity:0,transform:"translateY(-5px) rotate(-2deg)"},
+        {opacity:1,transform:"translateY(0) rotate(0)"}],
+        {duration:250,delay:i*22,easing:ease,fill:"backwards"});
+      modeEffects.push(a);
+    });
+    const current=modeEffects;
+    Promise.all(current.map(a=>a.finished)).then(()=>{
+      if(modeEffects===current){current.forEach(a=>a.cancel());modeEffects=[];}
+    }).catch(()=>{});
   }
   function changeCalendar(change,direction=1){
     clearGridMotion();
@@ -112,6 +137,8 @@ function createDesktopPlanner(api){
     const left=x+14+width<=window.innerWidth-12?x+14:x-width-14;
     popup.style.left=Math.max(12,Math.min(left,window.innerWidth-width-12))+"px";
     popup.style.top=Math.max(12,Math.min(y-20,window.innerHeight-height-12))+"px";
+    const bounds=popup.getBoundingClientRect();
+    popup.style.setProperty("--quick-origin",Math.max(0,Math.min(width,x-bounds.left))+"px "+Math.max(0,Math.min(height,y-bounds.top))+"px");
   }
   function queueQuickPosition(){
     if(quickPositionFrame||$("quickBlock").hidden)return;
@@ -627,24 +654,34 @@ function createDesktopPlanner(api){
     closeQuick(false);closeBlockMenu();clearGridMotion();
     const previous=workspace;
     workspace=next;clearTimeout(transition);
-    const study=$("studyView"),calendar=$("plannerView"),target=next==="study"?study:calendar;
+    const study=$("studyView"),calendar=$("plannerView"),friendView=$("friendsView");
+    const views={study,calendar,friends:friendView},target=views[next];
     $("studyTab").setAttribute("aria-pressed",String(next==="study"));
     $("plannerTab").setAttribute("aria-pressed",String(next==="calendar"));
+    $("friendsTab").setAttribute("aria-pressed",String(next==="friends"));
     document.querySelector(".workspace-switch").dataset.active=next;
-    const visible=previous==="study"?study:calendar;
+    const visible=views[previous];
     animations.forEach(a=>a.cancel());animations=[];
-    [study,calendar].forEach(v=>{
+    Object.values(views).forEach(v=>{
       v.classList.remove("is-entering","is-leaving","workspace-exit-layer");
       v.inert=false;v.removeAttribute("aria-hidden");
       if(v!==visible)v.hidden=true;
     });
     const finish=()=>{
       animations.forEach(a=>a.cancel());animations=[];
-      study.hidden=target!==study;calendar.hidden=target!==calendar;
-      [study,calendar].forEach(v=>{v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
+      Object.values(views).forEach(v=>{v.hidden=v!==target;v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
     };
     target.hidden=false;
-    if(target===calendar)refresh(true);
+    // Let the new view and its background paint before rebuilding its content.
+    // These refreshes replace a lot of DOM and used to block the first frame
+    // of the workspace transition, making the background appear to lag.
+    if(target===calendar||target===friendView){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(workspace!==next||target.hidden)return;
+        if(target===calendar)refresh(true);
+        else api.refreshFriends?.();
+      }));
+    }
     if(visible===target||!motionAllowed()){finish();return;}
     visible.classList.add("workspace-exit-layer");visible.inert=true;visible.setAttribute("aria-hidden","true");
     animations=[
@@ -657,6 +694,7 @@ function createDesktopPlanner(api){
   }
   $("studyTab").addEventListener("click",()=>switchWorkspace("study"));
   $("plannerTab").addEventListener("click",()=>switchWorkspace("calendar"));
+  $("friendsTab").addEventListener("click",()=>switchWorkspace("friends"));
   $("plannerToday").addEventListener("click",()=>{
     const today=todayKey();
     if(selected===today)return;
@@ -665,8 +703,7 @@ function createDesktopPlanner(api){
   document.querySelectorAll("[data-planner-mode]").forEach(b=>b.addEventListener("click",()=>{
     if(mode===b.dataset.plannerMode)return;
     closeQuick(false);
-    const order=["month","week","day"],direction=order.indexOf(b.dataset.plannerMode)>order.indexOf(mode)?1:-1;
-    changeCalendar(()=>{mode=b.dataset.plannerMode;refresh(true);},direction);
+    revealScheduleMode(b.dataset.plannerMode);
   }));
   function navigate(n){
     closeQuick(false);

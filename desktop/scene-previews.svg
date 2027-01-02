@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="meadow" viewBox="0 0 180 64">
+    <rect width="180" height="64" fill="#e8d9bb"/>
+    <circle cx="135" cy="17" r="10" fill="#e5b664" stroke="#897853"/>
+    <path d="M0 42Q28 17 55 36T112 35T180 32V64H0Z" fill="#a8b59a" stroke="#78866c"/>
+    <path d="M0 48Q43 33 84 46T180 41V64H0Z" fill="#829876" stroke="#64775d"/>
+    <path d="M13 53l19-2m51 5 25-3m24-6 22-2" fill="none" stroke="#62755d"/>
+  </symbol>
+  <symbol id="evening" viewBox="0 0 180 64">
+    <rect width="180" height="64" fill="#c8b9d4"/>
+    <path d="M131 8q-11 7-5 17 5 7 15 5-11 8-20-1-8-12 10-21z" fill="#f2d9a1" stroke="#8c7998"/>
+    <path d="M21 13v7m-3-3h6m53-7v6m-3-3h6" stroke="#897796" fill="none"/>
+    <path d="M0 43Q35 24 73 40T143 37T180 35V64H0Z" fill="#a397b2" stroke="#82748f"/>
+    <path d="M0 51Q36 37 80 50T180 44V64H0Z" fill="#817a99" stroke="#716681"/>
+  </symbol>
+  <symbol id="paper" viewBox="0 0 180 64">
+    <rect width="180" height="64" fill="#e5e5d8"/>
+    <g stroke="#849083" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M59 19l48-7 7 35-49 6z" fill="#e9d6b4"/>
+      <path d="M59 19l28 17 20-24M65 53l17-20m32 14-22-13" fill="none"/>
+      <path d="M127 8l23 3-4 25-24-4z" fill="#e9dfc5"/>
+      <path d="M130 15l14 2m-15 4 12 2" fill="none"/>
+      <path d="M13 38q11-15 24-6t16-5" fill="none" stroke-dasharray="3 3"/>
+    </g>
+  </symbol>
+  <symbol id="workspace" viewBox="0 0 180 64">
+    <use href="#meadow" width="58" height="64" preserveAspectRatio="xMidYMid slice"/>
+    <use href="#evening" x="61" width="58" height="64" preserveAspectRatio="xMidYMid slice"/>
+    <use href="#paper" x="122" width="58" height="64" preserveAspectRatio="xMidYMid slice"/>
+  </symbol>
+
+<symbol id="coast" viewBox="0 0 180 64"><rect width="180" height="64" fill="#c5d9d4"/><circle cx="108" cy="15" r="8" fill="#e3c69c"/><path d="M0 43Q40 28 85 43T180 38V64H0Z" fill="#668f96"/><path d="M24 44l4-28h10l4 28z M25 16l8-7 9 7z" fill="#e3c69c" stroke="#596665"/></symbol><symbol id="orchard" viewBox="0 0 180 64"><rect width="180" height="64" fill="#f3e6cb"/><circle cx="108" cy="15" r="8" fill="#c17e62"/><path d="M0 43Q40 28 85 43T180 38V64H0Z" fill="#839b70"/><circle cx="20" cy="33" r="12" fill="#839b70" stroke="#596665"/><circle cx="24" cy="31" r="3" fill="#c17e62"/><circle cx="48" cy="33" r="12" fill="#839b70" stroke="#596665"/><circle cx="52" cy="31" r="3" fill="#c17e62"/><circle cx="132" cy="33" r="12" fill="#839b70" stroke="#596665"/><circle cx="136" cy="31" r="3" fill="#c17e62"/><circle cx="160" cy="33" r="12" fill="#839b70" stroke="#596665"/><circle cx="164" cy="31" r="3" fill="#c17e62"/></symbol><symbol id="city" viewBox="0 0 180 64"><rect width="180" height="64" fill="#d9c5cf"/><circle cx="108" cy="15" r="8" fill="#e5b477"/><path d="M0 43Q40 28 85 43T180 38V64H0Z" fill="#847d97"/><path d="M8 48V22h16v26z" fill="#e5b477" stroke="#596665"/><path d="M28 48V14h16v34z" fill="#e5b477" stroke="#596665"/><path d="M48 48V30h16v18z" fill="#e5b477" stroke="#596665"/><path d="M130 48V24h16v24z" fill="#e5b477" stroke="#596665"/><path d="M149 48V11h16v37z" fill="#e5b477" stroke="#596665"/></symbol><symbol id="canyon" viewBox="0 0 180 64"><rect width="180" height="64" fill="#f2ddc6"/><circle cx="108" cy="15" r="8" fill="#ca987a"/><path d="M0 43Q40 28 85 43T180 38V64H0Z" fill="#a87360"/><path d="M0 51l12-23 16 2 12 20m95 0 14-27 19 4 12 24" fill="#ca987a" stroke="#865f50"/></symbol></svg>

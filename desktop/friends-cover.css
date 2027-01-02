@@ -1,0 +1,65 @@
+html:not([data-theme=dark]) body:has(#friendsView:not([hidden])){
+ background:#e9e5d9 radial-gradient(#92977c38 .7px,transparent .9px) 0 0 / 19px 19px fixed
+}
+html:not([data-theme=dark]) body:has(#friendsView:not([hidden])):before{opacity:0}
+.friends-profile{
+ position:relative;display:flex;align-items:flex-end;gap:13px;min-height:185px;
+ box-sizing:border-box;padding:70px 20px 17px;margin-bottom:16px;border:1px solid var(--line-strong);
+ border-radius:12px 22px 13px 18px;overflow:hidden;
+ background:var(--profile-bg,#e6e5d1) url(friends-paper.svg) center / cover no-repeat
+}
+.friends-profile .friends-avatar{width:68px;height:68px;border:2px solid var(--surface);box-shadow:1px 2px 0 #65745b55}
+.friends-profile .friends-identity,.friends-profile .friends-actions{
+ position:relative;background:color-mix(in srgb,var(--surface) 88%,transparent);
+ border-radius:8px 12px 8px 10px;padding:5px 9px
+}
+.friends-profile .friends-actions{margin-left:auto;flex-wrap:wrap}
+.friends-actual-name{font-size:14px;color:var(--muted)}
+.profile-preview.profile-cover-editor{
+ position:relative;display:block;min-height:170px;padding:0;overflow:hidden;
+ background:var(--profile-bg,#e6e5d1) url(friends-paper.svg) center / cover no-repeat;
+ border:1px solid var(--line-strong);border-radius:10px 16px 11px 14px;
+ background-position:center;background-size:cover
+}
+.profile-portrait-wrap{position:absolute;left:12px;bottom:10px;width:63px;height:63px}
+.profile-portrait-wrap .friends-avatar{width:63px;height:63px;margin:0;border:2px solid var(--surface);font:700 20px Kalam,cursive}
+.cover-controls{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.cover-camera,.portrait-camera{
+ display:grid;place-items:center;border:1px solid var(--line-strong);background:var(--surface);
+ color:var(--ink);border-radius:50%;padding:0;cursor:pointer;pointer-events:auto
+}
+.cover-camera{width:38px;height:38px}
+.portrait-camera{position:absolute;right:-5px;bottom:-3px;width:24px;height:24px}
+.cover-camera svg,.portrait-camera svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.portrait-camera svg{width:13px;height:13px}
+.cover-remove-controls{position:absolute;right:7px;bottom:7px;display:flex;gap:4px}
+.cover-text-button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:11px;cursor:pointer}
+.cover-text-button[hidden]{display:none!important}
+.achievement-browse-button{margin-top:12px;padding:5px 0;border:0;background:transparent;color:var(--muted);font:13px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.achievement-browser{
+ width:min(650px,calc(100vw - 28px));max-height:85vh;box-sizing:border-box;
+ padding:18px;border:1px solid var(--line-strong);border-radius:13px 20px 14px 18px;
+ background:var(--surface);color:var(--ink)
+}
+.achievement-browser::backdrop{background:#252b2444}
+.achievement-browser-head,.achievement-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.achievement-browser-head h2{font:700 26px Kalam,cursive;margin:0}
+.achievement-browser input,.achievement-browser select{margin-top:9px;width:100%;box-sizing:border-box}
+.achievement-browser .achievement-full{grid-template-columns:repeat(3,minmax(0,1fr))}
+.achievement-pagination{margin-top:14px;color:var(--muted);font-size:13px}
+.share-short-code{font:700 32px Kalam,cursive;letter-spacing:.18em;text-align:center;padding:10px;border:1px dashed var(--line-strong);border-radius:10px;user-select:all}
+.friend-code-input{letter-spacing:.15em}
+html[data-theme=dark] .friends-profile,html[data-theme=dark] .profile-cover-editor{background-color:#394539;background-blend-mode:multiply;color:#f1ebdd}
+@media(max-width:650px){
+ .friends-profile{flex-wrap:wrap;padding:56px 12px 12px;gap:8px}
+ .friends-profile .friends-actions{margin-left:0;width:100%;box-sizing:border-box}
+ .achievement-browser .achievement-full{grid-template-columns:1fr}
+}
+
+.friends-profile{
+ background-size:100% 100%;background-image:url(friends-paper.svg?v=3)
+}
+.profile-preview.profile-cover-editor{background-image:url(friends-paper.svg?v=3);background-position:right center}
+.friends-profile .friends-identity{flex:0 1 auto;margin-right:auto;background:color-mix(in srgb,var(--surface) 72%,transparent)}
+.friends-profile.has-custom-cover,.profile-preview.has-custom-cover{background-size:cover;background-position:center}
+.share-short-code{font:600 26px/1.4 var(--mono);letter-spacing:.16em}
