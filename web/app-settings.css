@@ -80,15 +80,18 @@
 
 .character-art {height:94px}
 .character-art svg {width:76px;height:92px}
-html:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(valley.svg) center bottom/cover fixed no-repeat!important}
-html[data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(valley-dark.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=meadow]:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(valley.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=meadow][data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(valley-dark.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=coast]:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(coast.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=coast][data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(coast-dark.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=orchard]:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(orchard.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=orchard][data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(orchard-dark.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=city]:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(city.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=city][data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(city-dark.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=canyon]:not([data-theme=dark]):has(#studyView:not([hidden])) body {background:#e6ddc7 url(canyon.svg) center bottom/cover fixed no-repeat!important}
-html[data-scene=canyon][data-theme=dark]:has(#studyView:not([hidden])) body {background:#29352f url(canyon-dark.svg) center bottom/cover fixed no-repeat!important}
+/* One persistent scene behind every workspace. Switching tabs must never swap the page wallpaper. */
+html:not([data-theme=dark]) body {background:#e6ddc7 url(valley.svg) center bottom/cover fixed no-repeat!important}
+html[data-theme=dark] body {background:#29352f url(valley-dark.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=workspace]:not([data-theme=dark]) body,
+html[data-scene=meadow]:not([data-theme=dark]) body {background:#e6ddc7 url(valley.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=workspace][data-theme=dark] body,
+html[data-scene=meadow][data-theme=dark] body {background:#29352f url(valley-dark.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=coast]:not([data-theme=dark]) body {background:#e6ddc7 url(coast.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=coast][data-theme=dark] body {background:#29352f url(coast-dark.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=orchard]:not([data-theme=dark]) body {background:#e6ddc7 url(orchard.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=orchard][data-theme=dark] body {background:#29352f url(orchard-dark.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=city]:not([data-theme=dark]) body {background:#e6ddc7 url(city.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=city][data-theme=dark] body {background:#29352f url(city-dark.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=canyon]:not([data-theme=dark]) body {background:#e6ddc7 url(canyon.svg) center bottom/cover fixed no-repeat!important}
+html[data-scene=canyon][data-theme=dark] body {background:#29352f url(canyon-dark.svg) center bottom/cover fixed no-repeat!important}
