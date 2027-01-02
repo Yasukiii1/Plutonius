@@ -139,6 +139,7 @@ const PlutoniusAchievements=(()=>{
 
 function createAchievementCollection({getState,saveState,todayKey,el,button}){
   const A=PlutoniusAchievements;
+  const reduced=()=>document.documentElement.dataset.motion==="system" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const paths={
     Beginnings:"M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2Z",
     Focus:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l4 2",
@@ -189,6 +190,30 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
     head.append(el("h2","panel-title","Achievements"),el("span","mono-label",unlocked.size+" / "+A.definitions.length+" UNLOCKED"));
     section.append(head);
     const grid=el("div","achievement-grid");
+    const browser=el("dialog","achievement-browser");
+    browser.setAttribute("aria-label","Browse achievements");
+    const more=button("Browse all achievements",()=>browser.showModal(),"achievement-browse-button");
+    const browserHead=el("div","achievement-browser-head");
+    function closeBrowser(){
+      if(browser.classList.contains("is-closing"))return;
+      if(reduced()){browser.close();return;}
+      browser.classList.add("is-closing");
+      setTimeout(()=>{if(browser.open)browser.close();browser.classList.remove("is-closing");},420);
+    }
+    const dismissBrowser=button("×",closeBrowser,"achievement-dismiss");
+    dismissBrowser.setAttribute("aria-label","Close achievement browser");
+    browserHead.append(el("h2","","Achievement collection"),dismissBrowser);
+    const search=el("input","field-input");search.type="search";search.placeholder="Search achievements";
+    search.setAttribute("aria-label","Search achievements");
+    const category=el("select","field-input");category.setAttribute("aria-label","Filter by category");
+    ["All categories",...A.categories].forEach(name=>{const opt=el("option","",name);opt.value=name;category.append(opt);});
+    const full=el("div","achievement-grid achievement-full"),pagination=el("div","achievement-pagination");
+    let page=0;
+    const prev=button("Previous",()=>{page--;paintPage("back");}),next=button("Next",()=>{page++;paintPage("forward");});
+    const pageLabel=el("span","");pagination.append(prev,pageLabel,next);
+    browser.append(browserHead,search,category,full,pagination);
+    browser.addEventListener("close",()=>more.focus());
+    browser.addEventListener("cancel",e=>{e.preventDefault();closeBrowser();});
     const dialog=el("dialog","achievement-popover");
     const view=dialog.ownerDocument.defaultView;
     let closeTimer=0;
@@ -200,10 +225,10 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
     }
     function close(){
       if(!dialog.open||dialog.classList.contains("is-closing"))return;
-      if(view.matchMedia?.("(prefers-reduced-motion: reduce)").matches){finishClose();return;}
+      if(reduced()){finishClose();return;}
       dialog.classList.add("is-closing");
       // The timeout also handles interrupted animations and background tabs.
-      closeTimer=view.setTimeout(finishClose,260);
+      closeTimer=view.setTimeout(finishClose,420);
     }
     function show(b,trigger){
       const earned=unlocked.has(b.id);
@@ -240,14 +265,31 @@ function createAchievementCollection({getState,saveState,todayKey,el,button}){
       const r=dialog.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
     }});
-    A.definitions.forEach(b=>{
+    const ordered=[...A.definitions].sort((a,b)=>Number(unlocked.has(b.id))-Number(unlocked.has(a.id)));
+    function makeCard(b){
       const earned=unlocked.has(b.id);
       const card=button("",()=>show(b,card),"achievement-card tier-"+b.tier+(earned?" earned":" locked"));
       card.setAttribute("aria-label",b.name+" · "+A.tiers[b.tier]+(earned?" · Unlocked":" · Locked"));
       card.setAttribute("aria-haspopup","dialog");card.title=b.name;
-      card.append(emblem(b));grid.append(card);
-    });
-    section.append(grid,dialog);return section;
+      const text=el("span","achievement-card-text");
+      text.append(el("strong","",b.name),el("small","",earned?"Unlocked":b.category));
+      card.append(emblem(b),text);return card;
+    }
+    function paintPage(direction=""){
+      const q=search.value.trim().toLowerCase();
+      const filtered=ordered.filter(b=>(category.value==="All categories"||b.category===category.value)
+        && (b.name+" "+b.description+" "+b.category).toLowerCase().includes(q));
+      const pages=Math.max(1,Math.ceil(filtered.length/9));page=Math.max(0,Math.min(page,pages-1));
+      full.dataset.direction=direction;
+      full.replaceChildren(...filtered.slice(page*9,page*9+9).map(makeCard));
+      if(!filtered.length)full.append(el("p","panel-subtitle","No matching achievements."));
+      pageLabel.textContent=(page+1)+" / "+pages;prev.disabled=page===0;next.disabled=page===pages-1;
+    }
+    search.addEventListener("input",()=>{page=0;paintPage();});
+    category.addEventListener("change",()=>{page=0;paintPage();});
+    ordered.slice(0,3).forEach(b=>grid.append(makeCard(b)));
+    more.textContent="Browse all "+A.definitions.length+" achievements";
+    paintPage();section.append(grid,more,browser,dialog);return section;
   }
   return {render,progress};
 }

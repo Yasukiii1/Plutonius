@@ -1,0 +1,231 @@
+/* Friends cover and page */
+html:not([data-theme=dark]) body:has(#friendsView:not([hidden])){
+ background:#e8e5d9 url(friends-page.svg) center bottom / cover fixed no-repeat
+}
+.friends-profile{
+ min-height:245px;padding:46px 20px 17px;align-items:flex-end;overflow:hidden
+}
+.friends-profile-stack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;position:relative;z-index:1}
+.friends-profile .friends-identity,.friends-profile .friends-actions{
+ background:none!important;border:0;border-radius:0;padding:0;box-shadow:none
+}
+.friends-profile .friends-identity{margin:0;flex:none}
+.friends-profile .friends-avatar{width:72px;height:72px}
+.friends-profile .friends-actions{position:relative;z-index:1;align-self:flex-end}
+.friends-profile.has-custom-cover:before{
+ content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#18221e88);pointer-events:none
+}
+.friends-profile.has-custom-cover .friends-identity,.friends-profile.has-custom-cover .friends-identity h1,
+.friends-profile.has-custom-cover .friends-actual-name{color:#fff}
+.friends-back-button{margin:0 0 12px;padding:6px 10px;border-radius:8px 12px 8px 11px}
+.leaderboard-refresh{margin-left:auto}
+.leaderboard-refresh.is-refreshing{opacity:.65}
+.share-live-note{color:var(--muted);font-size:12px}
+
+/* Folded paper dialogs */
+@keyframes journal-unfold{
+ from{opacity:0;transform:translateY(12px) rotate(-2deg) scale(.96);clip-path:polygon(0 0,100% 0,100% 10%,0 20%)}
+ 65%{opacity:1;transform:translateY(-2px) rotate(.35deg) scale(1.005)}
+ to{opacity:1;transform:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+}
+@keyframes envelope-open{
+ from{opacity:0;transform:translateY(14px) scale(.94);clip-path:inset(0 0 75% 0 round 12px)}
+ to{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 12px)}
+}
+@keyframes ink-content-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes journal-fold-out{to{opacity:0;transform:translateY(9px) rotate(-1deg) scale(.97)}}
+.friends-dialog[open],.achievement-browser[open]{
+ animation:journal-unfold .42s cubic-bezier(.2,.8,.2,1) both!important;
+ transform-origin:20% 90%
+}
+.friends-dialog[data-kind=share][open]{animation:envelope-open .44s cubic-bezier(.2,.8,.2,1) both!important}
+.friends-dialog[open] .friends-dialog-content,.achievement-browser[open] .achievement-full{
+ animation:ink-content-in .3s .11s ease both
+}
+.friends-dialog[open].is-closing,.achievement-browser[open].is-closing{
+ animation:journal-fold-out .24s ease-in both!important;pointer-events:none
+}
+.friends-dialog::backdrop,.achievement-browser::backdrop{animation:achievement-shade-in .3s ease both}
+@keyframes rank-forward{from{opacity:0;transform:translateX(13px) rotate(.4deg)}to{opacity:1;transform:none}}
+@keyframes rank-back{from{opacity:0;transform:translateX(-13px) rotate(-.4deg)}to{opacity:1;transform:none}}
+.friends-ranks[data-direction] .friends-rank{
+ animation:rank-forward .32s cubic-bezier(.2,.8,.2,1) both;
+ animation-delay:calc(var(--rank-index,0) * 24ms)
+}
+.friends-ranks[data-direction=back] .friends-rank{animation-name:rank-back}
+.achievement-full[data-direction=forward] .achievement-card{animation:rank-forward .3s ease both}
+.achievement-full[data-direction=back] .achievement-card{animation:rank-back .3s ease both}
+
+/* Calendar note */
+.quick-block{
+ border-radius:11px 20px 13px 16px!important;
+ border:1px solid #91839c!important;box-shadow:3px 4px 0 #75688238!important;
+ padding:15px 16px 16px!important;transform-origin:var(--quick-origin,top left);
+ animation:journal-unfold .38s cubic-bezier(.2,.8,.2,1) both!important;
+ background:var(--surface)!important
+}
+.quick-ink-heading{display:flex;align-items:center;gap:6px;color:var(--muted);font:700 18px Kalam,cursive;margin:0 24px 8px 0}
+.quick-ink-heading svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick-head{top:12px!important;right:12px!important}
+.quick-block #quickTitle{font-family:Kalam,cursive;font-size:21px!important}
+.quick-block .quick-fields label{font:600 12px var(--sans);letter-spacing:0;text-transform:capitalize}
+.quick-block :is(input,select){border-radius:7px 11px 8px 10px!important}
+.quick-block .quick-actions{border-top:1px dashed var(--line-strong)}
+@media(max-width:650px){
+ .friends-profile{min-height:245px;padding:36px 12px 12px;flex-wrap:wrap}
+ .friends-profile .friends-actions{width:auto;margin-left:0}
+}
+
+
+.friend-journey{
+ position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+ background:#353b3155;opacity:1;transition:opacity .18s ease
+}
+.friend-journey.is-finished{opacity:0;pointer-events:none}
+.friend-journey-card{
+ width:min(230px,calc(100vw - 48px));padding:14px 20px 18px;display:grid;justify-items:center;gap:8px;
+ background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);
+ border-radius:12px 20px 13px 17px;box-shadow:3px 4px 0 #41493838;
+ animation:journal-unfold .3s ease both;font:700 17px Kalam,cursive
+}
+.friend-journey-dog{width:108px;height:78px;animation:dog-bob .38s ease-in-out infinite alternate}
+.friend-journey-track{height:6px;width:100%;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:5px 8px 5px 7px;overflow:hidden}
+.friend-journey-progress{display:block;height:100%;background:var(--sage);transform-origin:left;animation:journey-progress .48s ease-out both}
+@keyframes dog-bob{from{transform:translateY(1px) rotate(-3deg)}to{transform:translateY(-3px) rotate(2deg)}}
+@keyframes journey-progress{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
+
+
+html:not([data-theme=dark]) body:has(#friendsView:not([hidden])){
+ background-size:100% 100%
+}
+.quick-block{
+ background-image:radial-gradient(#84739425 .7px,transparent .9px)!important;
+ background-size:17px 17px!important
+}
+.quick-ink-heading{
+ border-bottom:1px dashed #92839c88;padding-bottom:7px;margin-right:24px
+}
+.quick-ink-heading svg{color:#756483}
+
+
+/* Profile cards unfold, while sharing opens like an envelope. */
+@keyframes profile-paper-open {
+  0% {opacity:0;transform:translateY(24px) rotate(-3deg) scale(.94);clip-path:inset(0 0 88% 0 round 14px)}
+  48% {opacity:1;transform:translateY(6px) rotate(-1deg) scale(.985);clip-path:inset(0 0 28% 0 round 14px)}
+  78% {transform:translateY(-3px) rotate(.5deg) scale(1.005);clip-path:inset(0 0 0 0 round 14px)}
+  100% {opacity:1;transform:none;clip-path:none}
+}
+@keyframes share-envelope-open {
+  0% {opacity:0;transform:translateY(20px) scale(.92);clip-path:inset(0 0 94% 0 round 14px)}
+  55% {opacity:1;transform:translateY(-3px) scale(1.008);clip-path:inset(0 0 12% 0 round 14px)}
+  100% {opacity:1;transform:none;clip-path:none}
+}
+@keyframes calendar-note-open {
+  0% {opacity:0;transform:translateY(12px) rotate(-4deg) scale(.88)}
+  55% {opacity:1;transform:translateY(-3px) rotate(1.4deg) scale(1.015)}
+  80% {transform:translateY(1px) rotate(-.4deg) scale(1)}
+  100% {opacity:1;transform:none}
+}
+@keyframes badge-reveal {
+  0% {opacity:0;transform:translateY(16px) rotate(-3deg) scale(.94)}
+  65% {opacity:1;transform:translateY(-3px) rotate(1deg) scale(1.01)}
+  100% {opacity:1;transform:none}
+}
+@keyframes rank-forward {
+  from {opacity:0;transform:translateX(28px) rotate(1deg)}
+  to {opacity:1;transform:none}
+}
+@keyframes rank-back {
+  from {opacity:0;transform:translateX(-28px) rotate(-1deg)}
+  to {opacity:1;transform:none}
+}
+@keyframes rank-ink {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.friends-dialog[data-kind=edit][open],
+.achievement-browser[open] {
+  animation:profile-paper-open .85s cubic-bezier(.2,.75,.2,1) both!important;
+}
+.friends-dialog[data-kind=share][open] {
+  animation:share-envelope-open .9s cubic-bezier(.2,.75,.2,1) both!important;
+}
+.friends-dialog[open] .friends-dialog-content,
+.achievement-browser[open] .achievement-full {
+  animation:ink-content-in .5s .28s ease both;
+}
+.friends-dialog[open].is-closing,.achievement-browser[open].is-closing,
+.achievement-popover[open].is-closing {
+  animation:journal-fold-out .4s ease-in both!important;
+}
+.achievement-popover[open]:not(.is-closing) {
+  animation:badge-reveal .75s cubic-bezier(.2,.75,.2,1) both!important;
+}
+.achievement-popover[open]:not(.is-closing) .achievement-emblem {
+  animation:badge-reveal .65s .12s ease both;
+}
+.achievement-full[data-direction=forward] .achievement-card,
+.achievement-full[data-direction=back] .achievement-card {
+  animation-duration:.6s;
+}
+.friends-ranks[data-direction] .friends-rank {
+  animation-duration:.65s;
+  animation-delay:calc(var(--rank-index,0) * 65ms);
+}
+.friends-ranks[data-direction] .friends-rank-fill {
+  transform-origin:left;
+  animation:rank-ink .85s .15s ease both;
+}
+.quick-block:not([hidden]) {
+  animation:calendar-note-open .75s cubic-bezier(.2,.75,.2,1) both!important;
+}
+.friend-journey-progress {
+  animation:journey-progress 4.5s linear both;
+}
+.friend-journey-dog {
+  animation:dog-bob .48s ease-in-out infinite alternate;
+}
+.friend-journey-card {
+  animation:profile-paper-open .7s ease both;
+}
+.friend-journey {transition:opacity .35s ease}
+@media(prefers-reduced-motion:reduce) {
+  html:not([data-motion=full]) :is(.friends-dialog,.friends-dialog *, .achievement-browser,
+  .achievement-browser *, .achievement-popover,.achievement-popover *, .quick-block,
+  .friends-ranks *, .friend-journey *, .friend-journey) {
+    animation:none!important;transition:none!important;
+  }
+  html:not([data-motion=full]) .friend-journey-progress {transform:scaleX(1)}
+}
+
+/* Full motion also takes precedence over older component-level system rules. */
+html[data-motion=full] .friends-dialog[open] .friends-dialog-content,
+html[data-motion=full] .achievement-browser[open] .achievement-full {
+  animation:ink-content-in .5s .28s ease both!important;
+}
+html[data-motion=full] .achievement-popover[open]:not(.is-closing) .achievement-emblem {
+  animation:badge-reveal .65s .12s ease both!important;
+}
+
+/* Achievement collection opens without rotation or clipping. */
+@keyframes collection-pop {
+  from {opacity:0;transform:translateY(8px) scale(.98)}
+  to {opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes collection-page {
+  from {opacity:0;transform:translateY(5px)}
+  to {opacity:1;transform:translateY(0)}
+}
+.achievement-browser[open] {
+  animation:collection-pop .3s cubic-bezier(.2,.75,.25,1) both!important;
+  transform-origin:center;
+}
+.achievement-browser[open].is-closing {
+  animation:collection-close .2s ease-in both!important;
+}
+@keyframes collection-close {to{opacity:0;transform:translateY(5px) scale(.985)}}
+.achievement-full[data-direction=forward] .achievement-card,
+.achievement-full[data-direction=back] .achievement-card {
+  animation:collection-page .24s ease both;
+}
+.friend-journey-progress {animation:journey-progress 2.75s linear both}
+@media(prefers-reduced-motion:reduce) {
+ html:not([data-motion=full]) .achievement-browser[open] {animation:none!important}
+}

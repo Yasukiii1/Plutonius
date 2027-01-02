@@ -6,9 +6,7 @@
 <meta name="theme-color" content="#e1e5e1">
 <meta name="description" content="Plutonius — a calm, personal space to plan study sessions and understand your progress.">
 <title>Plutonius — Your learning space</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root {
   color-scheme: light;
@@ -1260,6 +1258,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 </style>
 <link rel="stylesheet" href="planner.css?v=13">
 <script src="supabase-config.js"></script>
+<script src="ink-subjects.js"></script>
 </head>
 <body>
 <div class="app-shell">
@@ -1267,15 +1266,17 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
     <header class="topbar">
       <div class="wordmark"><span class="wordmark-dot"></span> Plutonius</div>
       <div class="workspace-switch" role="group" aria-label="Workspace">
-        <button type="button" id="studyTab" aria-pressed="true" aria-controls="studyView">Study</button>
-        <button type="button" id="plannerTab" aria-pressed="false" aria-controls="plannerView">Calendar</button>
-        <button type="button" id="friendsTab" aria-pressed="false" aria-controls="friendsView">Friends</button>
+        <button type="button" id="studyTab" aria-pressed="true" aria-controls="studyView"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4q4-1 7 2 4-3 8-2v10q-4-1-8 2-4-3-7-2zM9 6v10"/></svg>Study</button>
+        <button type="button" id="plannerTab" aria-pressed="false" aria-controls="plannerView"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4h13v12H3zM3 8h13M6 2v4m7-4v4M6 11h2m3 0h2"/></svg>Calendar</button>
+        <button type="button" id="friendsTab" aria-pressed="false" aria-controls="friendsView"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7" cy="6" r="3"/><path d="M1 16q0-5 6-6 6 1 6 6M12 3q5 0 4 5m-2 3q4 0 4 5"/></svg>Friends</button>
       </div>
       <div class="top-actions">
         <span class="today-date" id="todayDate"></span>
         <button class="cloud-sync-button" id="cloudSyncButton" type="button" style="display:none" tabindex="-1" aria-hidden="true">Sync data</button>
         <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z"/></svg></button>
-        <button class="primary-small" id="quickAddSession" type="button">+ Study block</button>
+        <button class="settings-toggle" id="appSettingsButton" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 9.3 L21.8 9.9 L21.8 13.9 L19.6 14.6 L19.2 15.5 L20.4 17.4 L17.6 20.3 L15.5 19.2 L14.7 19.5 L14.1 21.8 L10.1 21.8 L9.4 19.6 L8.5 19.2 L6.6 20.4 L3.7 17.6 L4.8 15.5 L4.5 14.7 L2.2 14.1 L2.2 10.1 L4.4 9.4 L4.8 8.5 L3.6 6.6 L6.4 3.7 L8.5 4.8 L9.3 4.5 L9.9 2.2 L13.9 2.2 L14.6 4.4 L15.5 4.8 L17.4 3.6 L20.3 6.4 L19.2 8.5Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1303,7 +1304,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
     <div class="dashboard-grid">
       <div class="primary-column">
         <section class="focus-panel" id="focus" aria-label="Pomodoro focus timer">
-          <div class="focus-head">
+          <div class="focus-head"><svg class="study-character companion-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="characters.svg#sage"/></svg><div class="ink-greeting"><h1>Ready for a study session?</h1></div>
             <div class="section-kicker"><span class="kicker-dot"></span> FOCUS STUDIO <span id="timerStatus" class="mono-label">READY</span><span class="section-clock-separator" aria-hidden="true">·</span><time class="section-clock" id="localClock" aria-label="Current local time">--:--</time></div>
             <div class="timer-mode-tools">
             <div class="mode-switch" role="group" aria-label="Timer mode">
@@ -1322,7 +1323,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
                   <circle class="timer-ring-marker" id="timerRingMarker" cx="130" cy="18" r="6"/>
 </svg>
                 <div class="timer-core">
-                  <div class="timer" id="timerClock" role="timer" aria-live="off">25:00</div>
+                  <button class="ink-clock-button" id="inkClockButton" type="button" aria-label="Edit timer settings" title="Edit timer settings"><span class="timer" id="timerClock" role="timer" aria-live="off">25:00</span></button>
                 </div>
               </div>
               <div class="timer-controls">
@@ -1332,8 +1333,12 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
             </div>
             <div class="focus-config focus-config-single study-block-config">
               <div>
-                <label class="config-label" for="focusSubject">SUBJECT</label>
-                <select class="field-select" id="focusSubject" aria-label="Choose a study subject"></select>
+                <label class="config-label" for="inkSubjectButton">Subject</label>
+                <div class="ink-picker">
+                  <select id="focusSubject" aria-label="Choose a study subject" hidden></select>
+                  <button id="inkSubjectButton" class="ink-picker-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="inkSubjectList"><span class="picker-dot" aria-hidden="true"></span><span class="picker-value">Choose subject</span><span class="picker-arrow" aria-hidden="true">⌄</span></button>
+                  <div id="inkSubjectList" class="ink-picker-list" role="listbox" aria-label="Study subjects" hidden></div>
+                </div>
               </div>
               <div data-study-block-field>
                 <label class="config-label" for="focusStudyBlock">STUDY BLOCK</label>
@@ -1359,10 +1364,12 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 
         <section class="panel schedule-panel" id="schedule">
           <div class="panel-header">
-            <div><h2 class="panel-title">Today's plan</h2></div>
-            <div class="schedule-toolbar"><input class="schedule-date" type="date" id="scheduleDate" aria-label="Schedule date"></div>
+            <h2 class="panel-title"><button class="plan-toggle" id="planToggle" type="button" aria-expanded="true" aria-controls="planContent">Today's plan <span class="plan-chevron" aria-hidden="true">⌄</span></button></h2>
           </div>
-          <div class="schedule-list" id="scheduleList"></div>
+          <div id="planContent">
+            <div class="schedule-toolbar"><input class="schedule-date" type="date" id="scheduleDate" aria-label="Schedule date"></div>
+            <div class="schedule-list" id="scheduleList"></div>
+          </div>
         </section>
       </aside>
     </div>
@@ -1530,6 +1537,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 
 <section class="quick-block" id="quickBlock" role="dialog" aria-label="Quick study block" hidden>
   <form id="quickBlockForm">
+    <div class="quick-ink-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l4 3 M3 4l3 2"/></svg>Plan a block</div>
     <div class="quick-head"><button id="quickClose" type="button" aria-label="Close quick planner">×</button></div>
     <label class="visually-hidden" for="quickTitle">Study block title</label>
     <input id="quickTitle" type="text" maxlength="80" placeholder="Add a title" required>
@@ -1558,7 +1566,7 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 
 <dialog class="dialog subject-dialog" id="subjectDialog" aria-labelledby="subjectDialogTitle">
   <div class="dialog-inner">
-    <div class="dialog-head"><div><div class="eyebrow">SUBJECT OVERVIEW</div><h2 id="subjectDialogTitle">Subject</h2><p id="subjectDialogSub" class="goal-intro">Your focus history</p></div><button class="dialog-close" type="button" data-close="subjectDialog" aria-label="Close">×</button></div>
+    <div class="dialog-head subject-dialog-head"><div id="subjectEmblemHost" class="subject-emblem-host"></div><div><div class="eyebrow">SUBJECT OVERVIEW</div><h2 id="subjectDialogTitle">Subject</h2><p id="subjectDialogSub" class="goal-intro">Your focus history</p></div><button class="dialog-close" type="button" data-close="subjectDialog" aria-label="Close">×</button></div>
     <div class="subject-overview-stats"><div class="subject-overview-stat"><span>TOTAL FOCUS</span><strong id="subjectTotal">0m</strong></div><div class="subject-overview-stat"><span>SESSIONS</span><strong id="subjectSessions">0</strong></div><div class="subject-overview-stat"><span>THIS WEEK</span><strong id="subjectWeek">0m</strong></div><div class="subject-overview-stat"><span>LAST STUDIED</span><strong id="subjectLastStudied">—</strong></div></div>
     <div class="subject-history-label">RECENT SESSIONS</div><div class="subject-history-list" id="subjectHistory"></div><button class="history-toggle" id="subjectHistoryToggle" type="button" aria-label="Show more recent sessions" aria-expanded="false">⌄</button>
   </div>
@@ -1611,10 +1619,10 @@ html[data-theme="dark"] .goal-input-row input:focus{border-color:var(--sage);box
 </dialog>
 
 <script src="repeat.js?v=4"></script>
-<script src="planner.js?v=13"></script>
+<script src="planner.js?v=15"></script>
 <link rel="stylesheet" href="friends.css?v=5">
-<script src="achievements.js?v=3"></script>
-<script src="friends.js?v=3"></script>
+<script src="achievements.js?v=9"></script>
+<script src="friends.js?v=11"></script>
 <script>
 (function(){
 "use strict";
@@ -2216,7 +2224,7 @@ function populateSubjectSelects(){
     });
     if(!matches){
       field.replaceChildren(...SUBJECTS.map(subject=>{
-        const option=el("option","",subject.name);option.value=subject.id;return option;
+        const option=el("option","",subject.name);option.value=subject.id;option.dataset.color=subject.color;return option;
       }));
     }
   }
@@ -2292,10 +2300,6 @@ function renderSchedule(){
   if(!$("scheduleDate").value){$("scheduleDate").value=date;state.selectedDate=date;saveState();}
   const canCreate=true;
   const items=state.schedule.filter(s=>s.date===date).sort((a,b)=>a.time.localeCompare(b.time));
-  const quickAdd=$("quickAddSession");
-  quickAdd.disabled=!canCreate;
-  quickAdd.textContent=canCreate?"+ Study block":(items.length?"Past day":"No plans");
-  quickAdd.title=canCreate?"Add a study block":"Past days are view-only";
   if(!items.length){
     const empty=el("div","empty-state");
     if(canCreate){const add=el("button","empty-add","+");add.type="button";add.setAttribute("aria-label","Add study block");add.title="Add study block";add.addEventListener("click",()=>openScheduleDialog("",add));empty.append(add);}
@@ -2692,7 +2696,7 @@ function renderSubjects(){
     const name=el("strong","subject-card-name",subject.name);name.title=subjectsEditing?"Click to rename this subject":"";
     const status=current?(state.timer.running?" · +"+formatMinutes(liveMinutes)+" live":" · paused"):"";
     const meta=el("small","",sessions.length+" tracked "+(sessions.length===1?"session":"sessions")+status);
-    select.append(name,meta);card.append(top,select);
+    select.append(subjectEmblem(subject.name),name,meta);card.append(top,select);
     select.addEventListener("click",event=>{
       if(subjectsEditing){event.preventDefault();event.stopPropagation();beginSubjectRename(subject,name);return;}
       selectSubject(subject.id);
@@ -2774,6 +2778,8 @@ function openSubjectOverview(subject,source){
   const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-6);
   const week=sessions.filter(s=>new Date(s.completedAt||s.date)>=weekStart).reduce((sum,s)=>sum+(Number(s.durationMinutes)||0),0);
   $("subjectDialog").style.setProperty("--subject-accent",subject.color);
+  const emblemHost=$("subjectEmblemHost");
+  if(emblemHost)emblemHost.replaceChildren(subjectEmblem(subject.name));
   $("subjectDialogTitle").textContent=subject.name;
   $("subjectDialogSub").textContent=sessions.length+" completed "+(sessions.length===1?"session":"sessions");
   $("subjectTotal").textContent=formatMinutes(total);$("subjectSessions").textContent=String(sessions.length);$("subjectWeek").textContent=formatMinutes(week);
@@ -2891,9 +2897,10 @@ function paintTimer(){
   marker.style.opacity=ringPercent>0&&ringPercent<100?"1":"0";
   $("focusSubject").value=t.subjectId||"math";
   $("focusSubject").disabled=t.mode==="focus"&&!!t.startedAt;
+  window.syncInkSubject?.();
   $("focusStudyBlock").disabled=t.mode==="focus"&&!!t.startedAt;
   orbit.dataset.mode=t.mode;
-  orbit.dataset.progress=ringPercent>0?ringPercent.toFixed(2):"0";
+  orbit.dataset.progress=ringPercent>0?ringPercent.toFixed(2):"0"; orbit.style.setProperty("--ink-progress", ringPercent+"%");
   orbit.classList.toggle("is-running",t.running);
   $("focus").classList.toggle("is-running",t.running&&t.mode==="focus");
   orbit.setAttribute("aria-valuenow",String(progress));
@@ -3047,7 +3054,7 @@ function bindEvents(){
     SUBJECTS.push({id,name,color:selectedSubjectColor});saveState();populateSubjectSelects();renderSubjects();renderStudyBlockSelect();
     closeDialogAnimated($("subjectAddDialog"));showToast(name+" added to Your subjects.");
   });
-  $("quickAddSession").addEventListener("click",()=>openScheduleDialog("",$("quickAddSession")));
+
   $("subjectHistoryToggle").addEventListener("click",()=>{
     const toggle=$("subjectHistoryToggle");
     const list=$("subjectHistory");
@@ -3186,5 +3193,25 @@ function initialize(){
 initialize();
 })();
 </script>
+<link rel="stylesheet" href="hand-font.css"><link rel="stylesheet" href="doodle.css?v=2"><link rel="stylesheet" href="ink-study.css?v=2">
+<script>
+document.getElementById("planToggle").addEventListener("click",function(){
+ const content=document.getElementById("planContent");
+ const expanded=this.getAttribute("aria-expanded")==="true";
+ this.setAttribute("aria-expanded",String(!expanded));content.hidden=expanded;
+});
+</script><script src="ink-picker.js"></script>
 </body>
 </html>
+
+
+
+
+<link rel="stylesheet" href="friends-journal.css?v=2">
+
+<link rel="stylesheet" href="friends-cover.css?v=3">
+
+<link rel="stylesheet" href="journal-motion.css?v=5">
+
+<link rel="stylesheet" href="app-settings.css?v=4">
+<script src="app-settings.js?v=3" defer></script>
