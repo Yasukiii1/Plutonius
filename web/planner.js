@@ -16,6 +16,7 @@ function createDesktopPlanner(api){
   const monday=d=>shift(d,-((d.getDay()+6)%7));
   const fmt=(d,options)=>d.toLocaleDateString("en-GB",options);
   let selected=todayKey(),mode="month",workspace="study",animations=[],transition=0;
+  let calendarDirty=true,calendarIdleCancel=null;
   let gridMotion=null,gridTimer=0,modeEffects=[];
   const motionAllowed=()=>document.documentElement.dataset.motion!=="system"||
     !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -632,7 +633,26 @@ function createDesktopPlanner(api){
     return grid;
   }
   function refresh(force=false){
-    if(!force&&$("plannerView").hidden)return;
+    const view=$("plannerView");
+    if(!force&&view.hidden){
+      calendarDirty=true;
+      if(!calendarIdleCancel){
+        const refreshWhenIdle=()=>{
+          calendarIdleCancel=null;
+          if(view.hidden&&calendarDirty)refresh(true);
+        };
+        if(typeof window.requestIdleCallback==="function"){
+          const id=window.requestIdleCallback(refreshWhenIdle,{timeout:900});
+          calendarIdleCancel=()=>window.cancelIdleCallback?.(id);
+        }else{
+          const id=window.setTimeout(refreshWhenIdle,120);
+          calendarIdleCancel=()=>window.clearTimeout(id);
+        }
+      }
+      return;
+    }
+    calendarIdleCancel?.();
+    calendarIdleCancel=null;
     closeBlockMenu();
     const d=parseDate(selected),start=monday(d),end=shift(start,6);
     const first=mode==="month"?new Date(d.getFullYear(),d.getMonth(),1):mode==="week"?start:d;
@@ -648,6 +668,7 @@ function createDesktopPlanner(api){
     wrap.classList.toggle("is-time-grid",mode!=="month");
     if(mode!=="month")wrap.scrollTop=oldScroll||576;
     agenda();
+    calendarDirty=false;
   }
   function switchWorkspace(next){
     if(next===workspace)return;
@@ -671,15 +692,14 @@ function createDesktopPlanner(api){
       animations.forEach(a=>a.cancel());animations=[];
       Object.values(views).forEach(v=>{v.hidden=v!==target;v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
     };
+    // Keep Calendar ready while hidden. Updates mark it dirty and are rebuilt
+    // during idle time; this is the fallback if it is opened before that work runs.
+    if(target===calendar&&calendarDirty)refresh(true);
     target.hidden=false;
-    // Let the new view and its background paint before rebuilding its content.
-    // These refreshes replace a lot of DOM and used to block the first frame
-    // of the workspace transition, making the background appear to lag.
-    if(target===calendar||target===friendView){
+    if(target===friendView){
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
         if(workspace!==next||target.hidden)return;
-        if(target===calendar)refresh(true);
-        else api.refreshFriends?.();
+        api.refreshFriends?.();
       }));
     }
     if(visible===target||!motionAllowed()){finish();return;}
