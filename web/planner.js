@@ -672,8 +672,16 @@ function createDesktopPlanner(api){
       Object.values(views).forEach(v=>{v.hidden=v!==target;v.classList.remove("workspace-exit-layer");v.inert=false;v.removeAttribute("aria-hidden");});
     };
     target.hidden=false;
-    if(target===calendar)refresh(true);
-    if(target===friendView)api.refreshFriends?.();
+    // Let the new view and its background paint before rebuilding its content.
+    // These refreshes replace a lot of DOM and used to block the first frame
+    // of the workspace transition, making the background appear to lag.
+    if(target===calendar||target===friendView){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(workspace!==next||target.hidden)return;
+        if(target===calendar)refresh(true);
+        else api.refreshFriends?.();
+      }));
+    }
     if(visible===target||!motionAllowed()){finish();return;}
     visible.classList.add("workspace-exit-layer");visible.inert=true;visible.setAttribute("aria-hidden","true");
     animations=[
